@@ -40,6 +40,8 @@ It is an unofficial, community-built tool and is not affiliated with or endorsed
   to a second cable through NVAPI — see [DisplayPort 2.1](#displayport-21).
 - **Protocol Lab.** A read-only scan of the monitor's vendor codes, with a copy button, for
   diagnosing problems or exploring codes nobody has decoded yet.
+- **Updates itself.** When a new release is published on GitHub the app offers to install it;
+  nothing is installed without you clicking.
 - **Dark and light themes**, start at login, close to tray, single instance.
 
 ## Screenshots
@@ -75,8 +77,11 @@ If you run it on Linux or macOS, a report of what works is very welcome.
 
 ## Install
 
-There are no prebuilt installers yet, so build it from source. You need
-[Node.js](https://nodejs.org/) 20 or newer, [Rust](https://rustup.rs/) (stable) and the
+Download the installer for your platform from the
+[latest release](https://github.com/MuratOzc/odyssey-deck/releases/latest). The macOS builds
+aren't notarised, so the first launch needs right-click → Open.
+
+To build it from source instead you need [Node.js](https://nodejs.org/) 20 or newer, [Rust](https://rustup.rs/) (stable) and the
 [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your platform.
 
 ```bash
@@ -102,6 +107,16 @@ The installer is written to `src-tauri/target/release/bundle/`.
 Settings and presets are kept in `config.json` under `%APPDATA%\muratozcan\odyssey-deck\config\`
 on Windows, `~/.config/odyssey-deck/` on Linux and
 `~/Library/Application Support/dev.muratozcan.odyssey-deck/` on macOS.
+
+## Updates
+
+On start, the app asks GitHub whether a newer release exists and, if so, shows a banner with an
+**Install and restart** button. The download is checked against a signing key built into the app
+before it is installed. You can check by hand, or turn the automatic check off, under the gear.
+That request to GitHub is the only network traffic the app makes.
+
+Updates install in place on Windows, on macOS and for the Linux AppImage. The `.deb` and `.rpm`
+packages can't update themselves; install the new package over the old one.
 
 ## DisplayPort 2.1
 
@@ -170,6 +185,13 @@ $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9333 --rem
 npm run tauri dev
 node scripts/screenshots.mjs docs/screenshots   # in a second terminal
 ```
+
+To publish a release, set the same version in `package.json`, `src-tauri/Cargo.toml` and
+`src-tauri/tauri.conf.json`, then push a matching tag (`v0.2.0`). The
+[release workflow](.github/workflows/release.yml) builds and signs the installers and opens a
+draft release; publishing the draft is what makes the update reach existing installs. It needs
+the `TAURI_SIGNING_PRIVATE_KEY` repository secret, the private half of the key whose public half
+is in `tauri.conf.json`.
 
 Bug reports and pull requests are welcome, especially hardware reports from Linux, macOS and
 non-NVIDIA Windows machines, and anything that fills in a gap under

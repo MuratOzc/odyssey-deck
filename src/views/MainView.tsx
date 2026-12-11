@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   AlertCircle,
+  Download,
   Edit3,
   Loader2,
   Minus,
@@ -30,6 +31,7 @@ import { MonitorCanvas } from "../components/MonitorCanvas";
 import { PresetModal } from "../components/PresetModal";
 import { SafetyBanner } from "../components/SafetyBanner";
 import { SettingsSheet } from "../components/SettingsSheet";
+import { useUpdater } from "../updater";
 
 interface MainViewProps {
   snapshot: AppSnapshot;
@@ -81,6 +83,9 @@ export function MainView({
   const [editingPreset, setEditingPreset] = useState<Preset | null | undefined>(
     undefined
   );
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+  const updater = useUpdater(snapshot.config.checkUpdates);
+  const update = updater.state;
 
   const { status, extras, transport, config, lastError, busy } = snapshot;
   const connected = transport.kind !== "DISCONNECTED";
@@ -243,6 +248,57 @@ export function MainView({
             >
               <X className="w-3.5 h-3.5" />
             </button>
+          </div>
+        )}
+
+        {(update.phase === "downloading" ||
+          (update.phase === "available" && !updateDismissed)) && (
+          <div
+            style={{
+              background: "var(--accent-warm-soft)",
+              borderColor: "var(--accent-warm-border)",
+              color: "var(--text-primary)",
+            }}
+            className="rounded-xl border px-3.5 py-2 flex items-center gap-2.5 text-xs"
+          >
+            {update.phase === "downloading" ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                <span className="flex-1">
+                  Downloading version {update.version}
+                  {update.percent !== null ? ` — ${update.percent}%` : "…"}
+                </span>
+              </>
+            ) : (
+              <>
+                <Download
+                  style={{ color: "var(--accent-warm)" }}
+                  className="w-3.5 h-3.5 shrink-0"
+                />
+                <span className="flex-1">
+                  Version {update.version} is available.
+                </span>
+                <button
+                  type="button"
+                  onClick={updater.install}
+                  style={{
+                    background: "var(--inv-bg)",
+                    color: "var(--inv-text)",
+                  }}
+                  className="px-3 py-1 rounded-full text-xs font-semibold cursor-pointer"
+                >
+                  Install and restart
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUpdateDismissed(true)}
+                  title="Later"
+                  className="opacity-75 hover:opacity-100 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
           </div>
         )}
 
@@ -436,6 +492,7 @@ export function MainView({
           config={config}
           transport={transport}
           busy={busy}
+          updater={updater}
           onClose={() => setSettingsOpen(false)}
           onSaveSettings={onSaveSettings}
           onUpdateAliases={onUpdateAliases}

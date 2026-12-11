@@ -10,6 +10,7 @@ import {
   type TransportInfo,
   type VcpDebugEntry,
 } from "../types";
+import type { Updater } from "../updater";
 import { PortGlyph } from "./PortGlyph";
 
 type SheetTab = "general" | "inputs" | "lab";
@@ -18,6 +19,7 @@ interface SettingsSheetProps {
   config: AppConfig;
   transport: TransportInfo;
   busy: boolean;
+  updater: Updater;
   onClose: () => void;
   onSaveSettings: (cfg: AppConfig) => void;
   onUpdateAliases: (aliases: Record<SourceCode, InputAlias>) => void;
@@ -27,6 +29,7 @@ export function SettingsSheet({
   config,
   transport,
   busy,
+  updater,
   onClose,
   onSaveSettings,
   onUpdateAliases,
@@ -38,6 +41,22 @@ export function SettingsSheet({
   const [debugEntries, setDebugEntries] = useState<VcpDebugEntry[] | null>(null);
   const [scanning, setScanning] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const update = updater.state;
+  const updateStatus =
+    update.phase === "checking"
+      ? "Checking…"
+      : update.phase === "current"
+      ? "You have the latest version"
+      : update.phase === "available"
+      ? `Version ${update.version} is available`
+      : update.phase === "downloading"
+      ? `Downloading version ${update.version}${
+          update.percent !== null ? ` — ${update.percent}%` : "…"
+        }`
+      : update.phase === "error"
+      ? `Couldn't check for updates: ${update.message}`
+      : "Updates come from the project's GitHub releases";
 
   useEffect(() => {
     setAliases(config.inputAliases);
@@ -277,6 +296,93 @@ export function SettingsSheet({
                       const next = await api.setAutostart(e.target.checked);
                       setAutostart(next);
                     }}
+                  />
+                </label>
+              </div>
+
+              {/* Updates */}
+              <div
+                style={{
+                  background: "var(--surface-elevated)",
+                  borderColor: "var(--border-subtle)",
+                }}
+                className="rounded-xl border divide-y divide-[var(--border-subtle)]"
+              >
+                <div className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <div
+                      style={{ color: "var(--text-primary)" }}
+                      className="text-xs font-medium"
+                    >
+                      Odyssey Deck {updater.currentVersion ?? ""}
+                    </div>
+                    <div
+                      style={{
+                        color:
+                          update.phase === "error"
+                            ? "var(--status-err)"
+                            : "var(--text-muted)",
+                      }}
+                      className="text-[11px] select-text break-words"
+                    >
+                      {updateStatus}
+                    </div>
+                  </div>
+                  {update.phase === "available" ? (
+                    <button
+                      type="button"
+                      onClick={updater.install}
+                      style={{
+                        background: "var(--inv-bg)",
+                        color: "var(--inv-text)",
+                      }}
+                      className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
+                    >
+                      Install and restart
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={
+                        update.phase === "checking" ||
+                        update.phase === "downloading"
+                      }
+                      onClick={updater.checkNow}
+                      style={{
+                        background: "var(--surface-control)",
+                        color: "var(--text-primary)",
+                      }}
+                      className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-45"
+                    >
+                      Check for updates
+                    </button>
+                  )}
+                </div>
+
+                <label className="flex items-center justify-between px-4 py-3 cursor-pointer">
+                  <div>
+                    <div
+                      style={{ color: "var(--text-primary)" }}
+                      className="text-xs font-medium"
+                    >
+                      Check Automatically
+                    </div>
+                    <div
+                      style={{ color: "var(--text-muted)" }}
+                      className="text-[11px]"
+                    >
+                      Look for a new version when the app starts
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={config.checkUpdates}
+                    onChange={(e) =>
+                      onSaveSettings({
+                        ...config,
+                        checkUpdates: e.target.checked,
+                      })
+                    }
                   />
                 </label>
               </div>

@@ -91,6 +91,7 @@ export interface AppConfig {
   theme: "dark" | "light";
   ddcutilPath: string;
   betterdisplaycliPath: string;
+  checkUpdates: boolean;
 }
 
 export interface AppSnapshot {

@@ -47,6 +47,12 @@ pub struct AppConfig {
     pub theme: String,
     pub ddcutil_path: String,
     pub betterdisplaycli_path: String,
+    #[serde(default = "default_check_updates")]
+    pub check_updates: bool,
+}
+
+fn default_check_updates() -> bool {
+    true
 }
 
 impl Default for AppConfig {
@@ -93,6 +99,7 @@ impl Default for AppConfig {
             theme: "dark".into(),
             ddcutil_path: "ddcutil".into(),
             betterdisplaycli_path: "betterdisplaycli".into(),
+            check_updates: true,
         }
     }
 }

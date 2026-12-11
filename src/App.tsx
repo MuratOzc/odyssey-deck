@@ -38,6 +38,7 @@ const EMPTY_SNAPSHOT: AppSnapshot = {
     theme: "dark",
     ddcutilPath: "ddcutil",
     betterdisplaycliPath: "betterdisplaycli",
+    checkUpdates: true,
   },
   lastError: null,
   busy: true,
