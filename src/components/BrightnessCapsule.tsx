@@ -1,0 +1,145 @@
+import { useEffect, useRef, useState } from "react";
+import { Sun } from "lucide-react";
+
+const MAX_BRIGHTNESS = 50;
+
+interface BrightnessCapsuleProps {
+  brightness: number | null;
+  disabled?: boolean;
+  compact?: boolean;
+  onChange: (value: number) => Promise<void>;
+}
+
+/**
+ * Apple Control Center style full-pill brightness capsule slider.
+ * Drag or click anywhere across the track; writes are coalesced cleanly so DDC/CI is never flooded.
+ */
+export function BrightnessCapsule({
+  brightness,
+  disabled = false,
+  compact = false,
+  onChange,
+}: BrightnessCapsuleProps) {
+  const [draft, setDraft] = useState<number | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const draggingRef = useRef(false);
+  const pendingRef = useRef<number | null>(null);
+  const writingRef = useRef(false);
+
+  useEffect(() => {
+    if (!writingRef.current && !draggingRef.current) {
+      setDraft(null);
+    }
+  }, [brightness]);
+
+  const flushWrite = async (target: number) => {
+    pendingRef.current = target;
+    if (writingRef.current) return;
+    writingRef.current = true;
+    try {
+      while (pendingRef.current !== null) {
+        const next = pendingRef.current;
+        pendingRef.current = null;
+        await onChange(next);
+      }
+    } finally {
+      writingRef.current = false;
+      if (!draggingRef.current) {
+        setDraft(null);
+      }
+    }
+  };
+
+  const valueFromClientX = (clientX: number): number => {
+    const el = trackRef.current;
+    if (!el) return brightness ?? 0;
+    const rect = el.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    return Math.round(ratio * MAX_BRIGHTNESS);
+  };
+
+  const commitFromClientX = (clientX: number) => {
+    const next = valueFromClientX(clientX);
+    setDraft(next);
+    void flushWrite(next);
+  };
+
+  const isAvailable = brightness !== null;
+  const current = draft ?? brightness ?? 0;
+  const pct = Math.round((current / MAX_BRIGHTNESS) * 100);
+  // Keep a clean minimum pill cap so the icon + percentage always sit comfortably inside.
+  const visualPct = isAvailable ? Math.max(compact ? 32 : 28, pct) : 0;
+
+  return (
+    <div
+      ref={trackRef}
+      role="slider"
+      tabIndex={disabled || !isAvailable ? -1 : 0}
+      aria-label="Brightness"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      onPointerDown={(e) => {
+        if (disabled || !isAvailable) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        draggingRef.current = true;
+        commitFromClientX(e.clientX);
+      }}
+      onPointerMove={(e) => {
+        if (!draggingRef.current) return;
+        commitFromClientX(e.clientX);
+      }}
+      onPointerUp={(e) => {
+        if (!draggingRef.current) return;
+        draggingRef.current = false;
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }}
+      onKeyDown={(e) => {
+        if (disabled || !isAvailable) return;
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+          e.preventDefault();
+          const next = Math.min(MAX_BRIGHTNESS, current + 2);
+          setDraft(next);
+          void flushWrite(next);
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+          e.preventDefault();
+          const next = Math.max(0, current - 2);
+          setDraft(next);
+          void flushWrite(next);
+        }
+      }}
+      style={{
+        background: "var(--capsule-track)",
+        borderColor: "var(--border-subtle)",
+        height: compact ? 38 : 44,
+      }}
+      className={`relative w-full rounded-full border overflow-hidden select-none touch-none ${
+        disabled || !isAvailable
+          ? "opacity-45 cursor-not-allowed"
+          : "cursor-ew-resize"
+      }`}
+    >
+      {/* Filled Capsule Track */}
+      <div
+        style={{
+          width: `${visualPct}%`,
+          background: "var(--capsule-fill)",
+        }}
+        className="h-full rounded-full transition-[width] duration-75 ease-out"
+      />
+
+      {/* Icon + Percentage Overlay */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-between px-3.5">
+        <div
+          style={{
+            color: isAvailable ? "var(--capsule-fill-text)" : "var(--text-muted)",
+          }}
+          className="flex items-center gap-2 font-medium text-[13px] tabular-nums"
+        >
+          <Sun className={compact ? "w-4 h-4" : "w-[17px] h-[17px]"} />
+          <span>{isAvailable ? `${pct}%` : "Unavailable"}</span>
+        </div>
+      </div>
+    </div>
+  );
+}

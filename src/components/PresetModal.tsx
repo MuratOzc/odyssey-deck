@@ -5,7 +5,6 @@ import {
   ALL_SOURCES,
   LAYOUT_META,
   LIGHTING_EFFECTS,
-  PRESET_ACCENTS,
   SOURCE_PORT_LABEL,
   type InputAlias,
   type Layout,
@@ -40,7 +39,7 @@ export function PresetModal({
   const [includeBrightness, setIncludeBrightness] = useState(
     initial?.brightness !== null && initial?.brightness !== undefined
   );
-  const [brightness, setBrightness] = useState<number>(initial?.brightness ?? 35);
+  const [brightness, setBrightness] = useState<number>(initial?.brightness ?? 30);
   const [includeLighting, setIncludeLighting] = useState(
     initial?.lighting !== null && initial?.lighting !== undefined
   );
@@ -49,11 +48,10 @@ export function PresetModal({
     initial?.lighting?.effect ?? "STATIC"
   );
   const [lightingColour, setLightingColour] = useState<number>(
-    initial?.lighting?.colour ?? 7
+    initial?.lighting?.colour ?? 2
   );
   const [hotkey, setHotkey] = useState<string>(initial?.hotkey ?? "");
   const [recordingHotkey, setRecordingHotkey] = useState(false);
-  const [accent, setAccent] = useState(initial?.accent ?? PRESET_ACCENTS[0]);
 
   const meta = LAYOUT_META[layout];
 
@@ -106,74 +104,77 @@ export function PresetModal({
           }
         : null,
       hotkey: hotkey.trim() || null,
-      accent,
+      accent: "#e6a96c",
     };
     onSave(preset);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div
+      style={{ background: "var(--surface-scrim)" }}
+      className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/12 bg-slate-950 shadow-2xl p-5 space-y-5"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          background: "var(--surface-popover)",
+          borderColor: "var(--border-strong)",
+          boxShadow: "0 24px 64px rgba(0, 0, 0, 0.55)",
+        }}
+        className="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl border p-5 space-y-5"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-100">
-            {initial ? "Edit Preset" : "Create Preset"}
+          <h2
+            style={{ color: "var(--text-primary)" }}
+            className="text-[15px] font-semibold"
+          >
+            {initial?.name ? "Edit Preset" : "Save Preset"}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-white/8 cursor-pointer"
+            style={{ color: "var(--text-muted)" }}
+            className="p-1.5 rounded-lg hover:opacity-80 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Name & Accent */}
-        <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-end">
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">
-              Preset Name
-            </label>
-            <input
-              type="text"
-              required
-              autoFocus
-              placeholder="e.g. Work 50/50, Gaming 240Hz, Night Mode"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl bg-white/[0.04] border border-white/12 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400/70"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">
-              Accent
-            </label>
-            <div className="flex items-center gap-1.5 h-[38px]">
-              {PRESET_ACCENTS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setAccent(c)}
-                  className={`w-5 h-5 rounded-full transition-transform cursor-pointer ${
-                    accent === c
-                      ? "scale-125 ring-2 ring-white ring-offset-2 ring-offset-slate-950"
-                      : "opacity-70 hover:opacity-100"
-                  }`}
-                  style={{ backgroundColor: c }}
-                />
-              ))}
-            </div>
-          </div>
+        {/* Name */}
+        <div>
+          <label
+            style={{ color: "var(--text-secondary)" }}
+            className="block text-xs font-medium mb-1.5"
+          >
+            Name
+          </label>
+          <input
+            type="text"
+            required
+            autoFocus
+            placeholder="e.g. Work: Mac + PC, Gaming 240Hz"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            style={{
+              background: "var(--surface-elevated)",
+              borderColor: "var(--border-strong)",
+              color: "var(--text-primary)",
+            }}
+            className="w-full rounded-xl border px-3.5 py-2 text-sm focus:outline-none"
+          />
         </div>
 
-        {/* Layout Selector */}
+        {/* Layout */}
         <div className="space-y-2">
-          <label className="block text-xs font-medium text-slate-400">
+          <label
+            style={{ color: "var(--text-secondary)" }}
+            className="block text-xs font-medium"
+          >
             Layout
           </label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
             {ALL_LAYOUTS.map((l) => {
               const active = layout === l;
               return (
@@ -181,16 +182,21 @@ export function PresetModal({
                   key={l}
                   type="button"
                   onClick={() => setLayout(l)}
-                  className={`rounded-xl p-2 border text-left transition-all cursor-pointer ${
-                    active
-                      ? "border-sky-400/60 bg-sky-500/15"
-                      : "border-white/8 bg-white/[0.02] hover:bg-white/[0.05]"
-                  }`}
+                  style={{
+                    background: active
+                      ? "var(--inv-bg)"
+                      : "var(--surface-elevated)",
+                    borderColor: active
+                      ? "var(--inv-bg)"
+                      : "var(--border-subtle)",
+                    color: active ? "var(--inv-text)" : "var(--text-secondary)",
+                  }}
+                  className="rounded-xl p-2 border flex flex-col items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <LayoutThumbnail layout={l} active={active} accent={accent} />
-                  <div className="mt-1 text-[11px] font-medium text-slate-200 truncate">
+                  <LayoutThumbnail layout={l} active={active} className="w-12 h-4" />
+                  <span className="text-[11px] font-medium truncate max-w-full">
                     {LAYOUT_META[l].shortLabel}
-                  </div>
+                  </span>
                 </button>
               );
             })}
@@ -199,16 +205,26 @@ export function PresetModal({
 
         {/* Pane Inputs */}
         <div className="space-y-2">
-          <label className="block text-xs font-medium text-slate-400">
-            Input Routing
+          <label
+            style={{ color: "var(--text-secondary)" }}
+            className="block text-xs font-medium"
+          >
+            Input Sources
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {meta.panes.map((pane) => (
               <div
                 key={pane.channel}
-                className="rounded-xl border border-white/8 bg-white/[0.025] p-2.5"
+                style={{
+                  background: "var(--surface-elevated)",
+                  borderColor: "var(--border-subtle)",
+                }}
+                className="rounded-xl border p-2.5"
               >
-                <div className="text-[10px] uppercase tracking-wider text-slate-400 mb-1.5">
+                <div
+                  style={{ color: "var(--text-muted)" }}
+                  className="text-[10px] font-medium uppercase tracking-wider mb-1.5"
+                >
                   {pane.label}
                 </div>
                 <select
@@ -219,7 +235,12 @@ export function PresetModal({
                       [pane.channel]: e.target.value as SourceCode,
                     })
                   }
-                  className="w-full rounded-lg bg-slate-900 border border-white/10 px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-sky-400"
+                  style={{
+                    background: "var(--surface-control)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-primary)",
+                  }}
+                  className="w-full rounded-lg border px-2 py-1.5 text-xs focus:outline-none"
                 >
                   {ALL_SOURCES.map((s) => (
                     <option key={s} value={s}>
@@ -235,18 +256,28 @@ export function PresetModal({
         {/* Optional Audio */}
         {layout !== "OFF" && (
           <div className="space-y-2">
-            <label className="block text-xs font-medium text-slate-400">
-              Audio Source (optional)
+            <label
+              style={{ color: "var(--text-secondary)" }}
+              className="block text-xs font-medium"
+            >
+              Audio Pane
             </label>
             <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
                 onClick={() => setAudioSource(null)}
-                className={`px-3 py-1.5 rounded-lg text-xs border cursor-pointer ${
-                  audioSource === null
-                    ? "bg-sky-500/20 text-sky-200 border-sky-400/50"
-                    : "bg-white/[0.03] text-slate-400 border-white/8"
-                }`}
+                style={{
+                  background:
+                    audioSource === null
+                      ? "var(--inv-bg)"
+                      : "var(--surface-elevated)",
+                  color:
+                    audioSource === null
+                      ? "var(--inv-text)"
+                      : "var(--text-secondary)",
+                  borderColor: "var(--border-subtle)",
+                }}
+                className="px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer"
               >
                 Keep Current
               </button>
@@ -255,11 +286,18 @@ export function PresetModal({
                   key={pane.channel}
                   type="button"
                   onClick={() => setAudioSource(pane.audioIndex)}
-                  className={`px-3 py-1.5 rounded-lg text-xs border cursor-pointer ${
-                    audioSource === pane.audioIndex
-                      ? "bg-sky-500/20 text-sky-200 border-sky-400/50"
-                      : "bg-white/[0.03] text-slate-300 border-white/8"
-                  }`}
+                  style={{
+                    background:
+                      audioSource === pane.audioIndex
+                        ? "var(--inv-bg)"
+                        : "var(--surface-elevated)",
+                    color:
+                      audioSource === pane.audioIndex
+                        ? "var(--inv-text)"
+                        : "var(--text-secondary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="px-3 py-1.5 rounded-full text-xs font-medium border cursor-pointer"
                 >
                   {pane.label}
                 </button>
@@ -268,19 +306,27 @@ export function PresetModal({
           </div>
         )}
 
-        {/* Optional Brightness & Core Lighting */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="rounded-xl border border-white/8 bg-white/[0.025] p-3 space-y-2">
-            <label className="flex items-center justify-between text-xs font-medium text-slate-200 cursor-pointer">
+        {/* Optional Brightness & Lighting */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div
+            style={{
+              background: "var(--surface-elevated)",
+              borderColor: "var(--border-subtle)",
+            }}
+            className="rounded-xl border p-3 space-y-2"
+          >
+            <label
+              style={{ color: "var(--text-primary)" }}
+              className="flex items-center justify-between text-xs font-medium cursor-pointer"
+            >
               <span className="flex items-center gap-1.5">
-                <Sun className="w-3.5 h-3.5 text-amber-400" />
-                Set Brightness
+                <Sun className="w-3.5 h-3.5" />
+                Brightness
               </span>
               <input
                 type="checkbox"
                 checked={includeBrightness}
                 onChange={(e) => setIncludeBrightness(e.target.checked)}
-                className="accent-sky-400"
               />
             </label>
             {includeBrightness && (
@@ -291,38 +337,53 @@ export function PresetModal({
                   max={50}
                   value={brightness}
                   onChange={(e) => setBrightness(Number(e.target.value))}
-                  className="w-full accent-sky-400"
+                  className="w-full"
                 />
-                <span className="text-xs font-mono text-slate-300 w-10 text-right">
+                <span
+                  style={{ color: "var(--text-secondary)" }}
+                  className="text-xs tabular-nums w-9 text-right"
+                >
                   {Math.round((brightness / 50) * 100)}%
                 </span>
               </div>
             )}
           </div>
 
-          <div className="rounded-xl border border-white/8 bg-white/[0.025] p-3 space-y-2">
-            <label className="flex items-center justify-between text-xs font-medium text-slate-200 cursor-pointer">
+          <div
+            style={{
+              background: "var(--surface-elevated)",
+              borderColor: "var(--border-subtle)",
+            }}
+            className="rounded-xl border p-3 space-y-2"
+          >
+            <label
+              style={{ color: "var(--text-primary)" }}
+              className="flex items-center justify-between text-xs font-medium cursor-pointer"
+            >
               <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-                Set Core Lighting
+                <Sparkles className="w-3.5 h-3.5" />
+                Core Lighting
               </span>
               <input
                 type="checkbox"
                 checked={includeLighting}
                 onChange={(e) => setIncludeLighting(e.target.checked)}
-                className="accent-sky-400"
               />
             </label>
             {includeLighting && (
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex items-center gap-1.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setLightingOn(!lightingOn)}
-                  className={`px-2 py-1 rounded-md text-[11px] border cursor-pointer ${
-                    lightingOn
-                      ? "bg-sky-500/20 text-sky-200 border-sky-400/40"
-                      : "bg-white/5 text-slate-400 border-white/10"
-                  }`}
+                  style={{
+                    background: lightingOn
+                      ? "var(--inv-bg)"
+                      : "var(--surface-control)",
+                    color: lightingOn
+                      ? "var(--inv-text)"
+                      : "var(--text-secondary)",
+                  }}
+                  className="px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer"
                 >
                   {lightingOn ? "On" : "Off"}
                 </button>
@@ -333,7 +394,11 @@ export function PresetModal({
                       onChange={(e) =>
                         setLightingEffect(e.target.value as LightingEffect)
                       }
-                      className="flex-1 rounded-md bg-slate-900 border border-white/10 px-2 py-1 text-[11px] text-slate-200"
+                      style={{
+                        background: "var(--surface-control)",
+                        color: "var(--text-primary)",
+                      }}
+                      className="flex-1 rounded-md px-1.5 py-1 text-[11px]"
                     >
                       {LIGHTING_EFFECTS.map((eff) => (
                         <option key={eff.id} value={eff.id}>
@@ -352,7 +417,11 @@ export function PresetModal({
                         )
                       }
                       title="OSD palette index (0-51)"
-                      className="w-12 rounded-md bg-slate-900 border border-white/10 px-1.5 py-1 text-[11px] font-mono text-slate-200"
+                      style={{
+                        background: "var(--surface-control)",
+                        color: "var(--text-primary)",
+                      }}
+                      className="w-11 rounded-md px-1.5 py-1 text-[11px] tabular-nums"
                     />
                   </>
                 )}
@@ -361,38 +430,49 @@ export function PresetModal({
           </div>
         </div>
 
-        {/* Global Hotkey */}
-        <div className="rounded-xl border border-white/8 bg-white/[0.025] p-3 flex items-center justify-between gap-3">
+        {/* Hotkey */}
+        <div
+          style={{
+            background: "var(--surface-elevated)",
+            borderColor: "var(--border-subtle)",
+          }}
+          className="rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-3"
+        >
           <div className="flex items-center gap-2">
-            <Keyboard className="w-4 h-4 text-slate-400" />
-            <div>
-              <div className="text-xs font-medium text-slate-200">
-                Global Hotkey
-              </div>
-              <div className="text-[11px] text-slate-500">
-                Works anywhere on your desktop (e.g. Ctrl+Alt+1)
-              </div>
-            </div>
+            <Keyboard
+              style={{ color: "var(--text-muted)" }}
+              className="w-4 h-4 shrink-0"
+            />
+            <span
+              style={{ color: "var(--text-primary)" }}
+              className="text-xs font-medium"
+            >
+              Global Shortcut
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setRecordingHotkey(!recordingHotkey)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer ${
-                recordingHotkey
-                  ? "border-sky-400 bg-sky-500/20 text-sky-200 animate-pulse"
-                  : "border-white/12 bg-slate-900 text-slate-200 hover:border-white/25"
-              }`}
+              style={{
+                background: recordingHotkey
+                  ? "var(--inv-bg)"
+                  : "var(--surface-control)",
+                color: recordingHotkey
+                  ? "var(--inv-text)"
+                  : "var(--text-primary)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="px-3 py-1 rounded-lg text-xs border cursor-pointer"
             >
-              {recordingHotkey
-                ? "Press keys…"
-                : hotkey || "Record Shortcut"}
+              {recordingHotkey ? "Press keys…" : hotkey || "Record…"}
             </button>
             {hotkey && (
               <button
                 type="button"
                 onClick={() => setHotkey("")}
-                className="text-xs text-slate-500 hover:text-slate-200 cursor-pointer"
+                style={{ color: "var(--text-muted)" }}
+                className="text-xs hover:opacity-80 cursor-pointer"
               >
                 Clear
               </button>
@@ -400,20 +480,28 @@ export function PresetModal({
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/8">
+        {/* Footer */}
+        <div
+          style={{ borderColor: "var(--border-subtle)" }}
+          className="flex items-center justify-end gap-2 pt-3 border-t"
+        >
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-100 hover:bg-white/6 cursor-pointer"
+            style={{ color: "var(--text-secondary)" }}
+            className="px-4 py-2 rounded-full text-xs font-medium hover:opacity-80 cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors cursor-pointer"
+            style={{
+              background: "var(--inv-bg)",
+              color: "var(--inv-text)",
+            }}
+            className="px-5 py-2 rounded-full text-xs font-semibold hover:opacity-90 cursor-pointer"
           >
-            {initial ? "Save Changes" : "Create Preset"}
+            Save Preset
           </button>
         </div>
       </form>

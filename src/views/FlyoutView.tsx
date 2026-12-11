@@ -1,35 +1,16 @@
+import { ArrowUpRight, Check, Loader2, RefreshCw } from "lucide-react";
 import {
-  AlertCircle,
-  ArrowUpRight,
-  Loader2,
-  Power,
-  RefreshCw,
-  Sparkles,
-  Wifi,
-  WifiOff,
-  X,
-} from "lucide-react";
-import {
-  LAYOUT_META,
-  paletteSwatchColor,
   presetMatchesStatus,
   type AppSnapshot,
   type Layout,
   type PaneChannel,
   type SourceCode,
 } from "../types";
-import { BrightnessControl } from "../components/BrightnessControl";
+import { BrightnessCapsule } from "../components/BrightnessCapsule";
 import { LayoutThumbnail } from "../components/LayoutThumbnail";
+import { LightingCapsule } from "../components/LightingCapsule";
 import { MonitorCanvas } from "../components/MonitorCanvas";
 import { SafetyBanner } from "../components/SafetyBanner";
-
-const QUICK_LAYOUTS: Layout[] = [
-  "OFF",
-  "PBP2_50_50",
-  "PBP2_LARGE_LEFT",
-  "PBP3_EQUAL",
-  "PIP",
-];
 
 interface FlyoutViewProps {
   snapshot: AppSnapshot;
@@ -49,6 +30,12 @@ interface FlyoutViewProps {
   onClearError: () => void;
 }
 
+const FALLBACK_QUICK_LAYOUTS: { id: Layout; label: string }[] = [
+  { id: "OFF", label: "Single Display" },
+  { id: "PBP2_50_50", label: "50 / 50 Split" },
+  { id: "PBP2_LARGE_LEFT", label: "21:9 + 11:9" },
+];
+
 export function FlyoutView({
   snapshot,
   progressStep,
@@ -64,94 +51,66 @@ export function FlyoutView({
   onToggleLighting,
   onKeepSafety,
   onRevertSafety,
-  onClearError,
 }: FlyoutViewProps) {
-  const { status, extras, transport, config, lastError, busy } = snapshot;
-  const connected = transport.kind !== "DISCONNECTED";
-  const lighting = extras?.lighting ?? null;
-  const lightingOn = lighting && lighting.source !== "OFF";
-  const isCoreSync = lighting?.source === "CORE_SYNC";
-
-  const transportShort =
-    transport.kind === "NV_API"
-      ? "NVAPI"
-      : transport.kind === "DXVA2"
-      ? "DXVA2"
-      : transport.kind === "DDCUTIL"
-      ? "ddcutil"
-      : transport.kind === "BETTER_DISPLAY_CLI"
-      ? "BetterDisplay"
-      : "Offline";
+  const { status, extras, config, busy } = snapshot;
 
   return (
     <div className="h-screen w-screen p-1.5 bg-transparent">
-      <div className="h-full w-full rounded-2xl border border-white/12 bg-[#0b0f17]/95 backdrop-blur-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden text-slate-100">
-        {/* Top Bar */}
-        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-white/8 bg-white/[0.02]">
-          <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center shadow-sm">
-              <div className="w-3.5 h-1.5 rounded-[2px] bg-slate-950/90 flex gap-[1.5px] p-[1px]">
-                <div className="flex-1 bg-sky-300 rounded-[1px]" />
-                <div className="flex-1 bg-indigo-300 rounded-[1px]" />
-              </div>
-            </div>
-            <div>
-              <div className="text-xs font-semibold tracking-tight leading-none">
-                Odyssey Deck
-              </div>
-              <div className="flex items-center gap-1 mt-0.5 text-[10px] text-slate-400">
-                {connected ? (
-                  <Wifi className="w-2.5 h-2.5 text-emerald-400" />
-                ) : (
-                  <WifiOff className="w-2.5 h-2.5 text-rose-400" />
-                )}
-                <span>{transportShort}</span>
-                {transport.hardwareId && (
-                  <span className="font-mono text-slate-500">
-                    · {transport.hardwareId}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={onRefresh}
-              title="Refresh monitor status"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-white/8 transition-colors cursor-pointer disabled:opacity-40"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${busy ? "animate-spin text-sky-400" : ""}`}
-              />
-            </button>
-            <button
-              type="button"
-              onClick={onOpenMain}
-              title="Expand to full Odyssey Deck"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/7 hover:bg-white/12 text-slate-200 border border-white/8 transition-colors cursor-pointer"
-            >
-              <span>Full Deck</span>
-              <ArrowUpRight className="w-3 h-3" />
-            </button>
-          </div>
+      <div
+        style={{
+          background: "var(--surface-flyout)",
+          borderColor: "var(--border-window)",
+          boxShadow: "var(--specular-top), 0 22px 54px rgba(0, 0, 0, 0.65)",
+          color: "var(--text-primary)",
+        }}
+        className="h-full w-full rounded-[16px] border flex flex-col overflow-hidden backdrop-blur-2xl"
+      >
+        {/* Clean Centered Header */}
+        <div
+          style={{ borderColor: "var(--border-subtle)" }}
+          className="px-4 py-3 border-b flex items-center justify-between"
+        >
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onRefresh}
+            title="Refresh"
+            style={{ color: "var(--text-muted)" }}
+            className="p-1 rounded-lg hover:bg-[var(--surface-control)] cursor-pointer disabled:opacity-40"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${busy ? "animate-spin" : ""}`} />
+          </button>
+          <span className="text-[13px] font-semibold tracking-[-0.01em]">
+            Odyssey Deck
+          </span>
+          <button
+            type="button"
+            onClick={onOpenMain}
+            title="Open Full Deck"
+            style={{ color: "var(--text-muted)" }}
+            className="p-1 rounded-lg hover:bg-[var(--surface-control)] cursor-pointer"
+          >
+            <ArrowUpRight className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Scrollable Flyout Body */}
-        <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-3">
-          {/* Busy / Progress Pill */}
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto px-4 py-3.5 flex flex-col gap-3.5">
           {busy && (
-            <div className="flex items-center gap-2 rounded-xl border border-sky-400/25 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
-              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 text-sky-400" />
+            <div
+              style={{
+                background: "var(--surface-elevated)",
+                color: "var(--text-secondary)",
+              }}
+              className="rounded-xl px-3 py-1.5 flex items-center gap-2 text-[11px]"
+            >
+              <Loader2 className="w-3 h-3 animate-spin shrink-0" />
               <span className="truncate">
-                {progressStep || snapshot.busyStep || "Working…"}
+                {progressStep || snapshot.busyStep || "Updating…"}
               </span>
             </div>
           )}
 
-          {/* Safety Countdown */}
           {safetySeconds !== null && (
             <SafetyBanner
               secondsLeft={safetySeconds}
@@ -160,25 +119,10 @@ export function FlyoutView({
             />
           )}
 
-          {/* Error Banner */}
-          {lastError && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200">
-              <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
-              <span className="flex-1 select-text">{lastError}</span>
-              <button
-                type="button"
-                onClick={onClearError}
-                className="text-rose-300 hover:text-white cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
-          {/* Interactive 32:9 Monitor Preview */}
+          {/* Compact Curved 32:9 Monitor */}
           <MonitorCanvas
             status={status}
-            lighting={lighting}
+            lighting={extras?.lighting ?? null}
             aliases={config.inputAliases}
             busy={busy}
             compact
@@ -187,15 +131,13 @@ export function FlyoutView({
             onSelectAudio={onSelectAudio}
           />
 
-          {/* Quick Presets */}
-          {config.presets.length > 0 && (
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400 px-0.5">
-                <span>Presets</span>
-                <span>{config.presets.length} saved</span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {config.presets.slice(0, 6).map((preset) => {
+          {/* Preset List (or Quick Layouts if no presets saved yet) */}
+          <div
+            style={{ borderColor: "var(--border-subtle)" }}
+            className="pt-2.5 border-t space-y-1"
+          >
+            {config.presets.length > 0
+              ? config.presets.slice(0, 4).map((preset) => {
                   const active = presetMatchesStatus(preset, status);
                   return (
                     <button
@@ -203,110 +145,91 @@ export function FlyoutView({
                       type="button"
                       disabled={busy}
                       onClick={() => onApplyPreset(preset.id)}
-                      className={`group rounded-xl p-2 border text-left transition-all cursor-pointer disabled:opacity-50 ${
-                        active
-                          ? "bg-sky-500/15 border-sky-400/55 shadow-[0_0_20px_-8px_rgba(56,189,248,0.8)]"
-                          : "bg-white/[0.025] border-white/8 hover:bg-white/[0.06] hover:border-white/16"
-                      }`}
+                      style={{
+                        background: active
+                          ? "var(--surface-control)"
+                          : "transparent",
+                        color: "var(--text-primary)",
+                      }}
+                      className="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[var(--surface-control)] transition-colors cursor-pointer disabled:opacity-45"
                     >
-                      <LayoutThumbnail
-                        layout={preset.layout}
-                        active={active}
-                        accent={preset.accent}
-                        className="w-full h-5"
-                      />
-                      <div className="mt-1.5 flex items-center justify-between gap-1">
-                        <span className="text-xs font-medium text-slate-100 truncate">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span style={{ color: "var(--text-secondary)" }}>
+                          <LayoutThumbnail
+                            layout={preset.layout}
+                            active={active}
+                            withStand
+                            className="w-7 h-4"
+                          />
+                        </span>
+                        <span className="text-xs font-medium truncate">
                           {preset.name}
                         </span>
-                        {preset.hotkey && (
-                          <span className="text-[9px] font-mono px-1 py-0.5 rounded bg-white/8 text-slate-400 shrink-0">
-                            {preset.hotkey}
-                          </span>
-                        )}
                       </div>
+                      {active && (
+                        <Check
+                          style={{ color: "var(--accent-warm)" }}
+                          className="w-3.5 h-3.5 shrink-0"
+                        />
+                      )}
+                    </button>
+                  );
+                })
+              : FALLBACK_QUICK_LAYOUTS.map((item) => {
+                  const active = status?.layout === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onSelectLayout(item.id)}
+                      style={{
+                        background: active
+                          ? "var(--surface-control)"
+                          : "transparent",
+                        color: "var(--text-primary)",
+                      }}
+                      className="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl hover:bg-[var(--surface-control)] transition-colors cursor-pointer disabled:opacity-45"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span style={{ color: "var(--text-secondary)" }}>
+                          <LayoutThumbnail
+                            layout={item.id}
+                            active={active}
+                            withStand
+                            className="w-7 h-4"
+                          />
+                        </span>
+                        <span className="text-xs font-medium truncate">
+                          {item.label}
+                        </span>
+                      </div>
+                      {active && (
+                        <Check
+                          style={{ color: "var(--accent-warm)" }}
+                          className="w-3.5 h-3.5 shrink-0"
+                        />
+                      )}
                     </button>
                   );
                 })}
-              </div>
-            </div>
-          )}
-
-          {/* Quick Layouts */}
-          <div className="space-y-1.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 px-0.5">
-              Quick Layouts
-            </div>
-            <div className="grid grid-cols-5 gap-1">
-              {QUICK_LAYOUTS.map((l) => {
-                const active = status?.layout === l;
-                return (
-                  <button
-                    key={l}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => onSelectLayout(l)}
-                    title={LAYOUT_META[l].label}
-                    className={`rounded-xl p-1.5 border flex flex-col items-center gap-1 transition-all cursor-pointer disabled:opacity-45 ${
-                      active
-                        ? "bg-sky-500/20 border-sky-400/60 text-sky-200"
-                        : "bg-white/[0.025] border-white/8 text-slate-400 hover:text-slate-100 hover:bg-white/[0.06]"
-                    }`}
-                  >
-                    <LayoutThumbnail
-                      layout={l}
-                      active={active}
-                      className="w-full h-4"
-                    />
-                    <span className="text-[9px] font-medium truncate max-w-full">
-                      {LAYOUT_META[l].shortLabel}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
-          {/* Brightness */}
-          <BrightnessControl
-            brightness={extras?.brightness ?? null}
-            disabled={busy}
-            compact
-            onChange={onBrightness}
-          />
-
-          {/* Core Lighting Quick Bar */}
-          {lighting && (
-            <div className="flex items-center justify-between rounded-xl border border-white/8 bg-white/[0.03] px-3 py-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <Sparkles className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                <span className="text-xs font-medium text-slate-200 truncate">
-                  Core Lighting
-                </span>
-                {lightingOn && lighting.colour !== null && (
-                  <span
-                    className="w-3 h-3 rounded-full ring-1 ring-white/30 shrink-0"
-                    style={{
-                      backgroundColor: paletteSwatchColor(lighting.colour),
-                    }}
-                  />
-                )}
-              </div>
-              <button
-                type="button"
-                disabled={busy || isCoreSync}
-                onClick={() => onToggleLighting(!lightingOn)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-45 ${
-                  lightingOn
-                    ? "bg-sky-500/20 text-sky-300 border border-sky-400/40"
-                    : "bg-white/6 text-slate-400 border border-white/10"
-                }`}
-              >
-                <Power className="w-3 h-3" />
-                <span>{isCoreSync ? "CoreSync" : lightingOn ? "On" : "Off"}</span>
-              </button>
-            </div>
-          )}
+          {/* Control Center Capsules */}
+          <div className="mt-auto space-y-2.5 pt-1">
+            <BrightnessCapsule
+              brightness={extras?.brightness ?? null}
+              disabled={busy}
+              compact
+              onChange={onBrightness}
+            />
+            <LightingCapsule
+              lighting={extras?.lighting ?? null}
+              busy={busy}
+              compact
+              onToggle={onToggleLighting}
+            />
+          </div>
         </div>
       </div>
     </div>

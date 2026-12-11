@@ -56,6 +56,13 @@ export function App() {
   const revertTargetRef = useRef<MonitorStatus | null>(null);
 
   useEffect(() => {
+    document.documentElement.setAttribute(
+      "data-theme",
+      snapshot.config.theme === "light" ? "light" : "dark"
+    );
+  }, [snapshot.config.theme]);
+
+  useEffect(() => {
     void api.getSnapshot().then(setSnapshot).catch(() => {});
 
     const unsubs: (() => void)[] = [];

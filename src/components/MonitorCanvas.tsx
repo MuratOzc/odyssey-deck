@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ChevronDown, Volume2, VolumeX } from "lucide-react";
+import { Check, Volume2, VolumeX } from "lucide-react";
 import {
   ALL_SOURCES,
   LAYOUT_META,
@@ -13,7 +13,7 @@ import {
   type PaneChannel,
   type SourceCode,
 } from "../types";
-import { DeviceIcon } from "./DeviceIcon";
+import { PortGlyph } from "./PortGlyph";
 
 interface MonitorCanvasProps {
   status: MonitorStatus | null;
@@ -26,6 +26,10 @@ interface MonitorCanvasProps {
   onSelectAudio: (audioIndex: number) => void;
 }
 
+/**
+ * Curved 32:9 Samsung Odyssey Neo G9 57" hardware centerpiece with subtle real
+ * Core Lighting rear aura, interactive click-to-switch panes, and inline audio badge.
+ */
 export function MonitorCanvas({
   status,
   lighting,
@@ -44,14 +48,10 @@ export function MonitorCanvas({
   const isOff = layout === "OFF";
   const threeWay = isThreeWayLayout(layout);
 
-  // Ambient Core Lighting glow behind the monitor chassis
-  const glowStyle = (() => {
+  // Subtle realistic rear Core Lighting halo behind the curved chassis.
+  const aura = (() => {
     if (!lighting || lighting.source === "OFF") {
-      return {
-        background:
-          "radial-gradient(ellipse at 50% 50%, rgba(56,189,248,0.12), transparent 70%)",
-        className: "",
-      };
+      return null;
     }
     if (
       lighting.source === "CORE_SYNC" ||
@@ -61,17 +61,17 @@ export function MonitorCanvas({
     ) {
       return {
         background:
-          "linear-gradient(90deg, rgba(56,189,248,0.42), rgba(167,139,250,0.44), rgba(52,211,153,0.42), rgba(244,114,182,0.42))",
-        className: "animate-aurora",
+          "radial-gradient(ellipse at 25% 50%, rgba(235, 165, 100, 0.42), transparent 60%), radial-gradient(ellipse at 75% 50%, rgba(160, 145, 235, 0.36), transparent 60%)",
+        className: "aura-aurora",
       };
     }
     const swatch =
       lighting.colour !== null
         ? paletteSwatchColor(lighting.colour)
-        : "rgba(56, 189, 248, 0.7)";
+        : "hsl(28, 90%, 56%)";
     return {
-      background: `radial-gradient(ellipse at 50% 50%, ${swatch}, transparent 72%)`,
-      className: lighting.effect === "BREATHING" ? "animate-breathe" : "",
+      background: `radial-gradient(ellipse at 50% 52%, ${swatch}, transparent 72%)`,
+      className: lighting.effect === "BREATHING" ? "aura-breathe" : "",
     };
   })();
 
@@ -84,7 +84,7 @@ export function MonitorCanvas({
     }
   };
 
-  const renderPaneContent = (
+  const renderPane = (
     pane: { channel: PaneChannel; label: string; audioIndex: number },
     isSubPip = false
   ) => {
@@ -94,32 +94,108 @@ export function MonitorCanvas({
     const unreported = threeWay && pane.channel !== "PANE3" && !src;
     const isMenuOpen = openPane === pane.channel;
 
+    const primaryLabel = alias
+      ? alias.name
+      : unreported
+      ? "Not reported"
+      : status
+      ? "Unassigned"
+      : "Offline";
+
+    const secondaryLabel = src
+      ? SOURCE_PORT_LABEL[src]
+      : unreported
+      ? "Click to set"
+      : "";
+
     return (
       <div
-        className={`relative h-full w-full flex flex-col justify-between transition-all duration-200 ${
-          compact ? "p-2" : "p-3"
-        } ${
-          isMenuOpen
-            ? "ring-2 ring-sky-400/80 bg-slate-900/95"
-            : "hover:bg-slate-800/75"
-        }`}
-        style={{
-          background:
-            alias && !isMenuOpen
-              ? `linear-gradient(155deg, ${alias.color}20 0%, rgba(15, 23, 42, 0.88) 70%)`
-              : undefined,
+        role="button"
+        tabIndex={busy || !status ? -1 : 0}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (busy || !status) return;
+          setOpenPane(isMenuOpen ? null : pane.channel);
         }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            if (!busy && status) setOpenPane(isMenuOpen ? null : pane.channel);
+          } else if (e.key === "Escape") {
+            setOpenPane(null);
+          }
+        }}
+        style={{
+          background: isMenuOpen
+            ? "var(--surface-pane-hover)"
+            : "var(--surface-pane)",
+          borderColor: isMenuOpen
+            ? "var(--border-strong)"
+            : "var(--border-subtle)",
+        }}
+        className={`relative h-full w-full rounded-[7px] border transition-colors duration-150 flex flex-col items-center justify-center text-center cursor-pointer group ${
+          compact ? "px-2 py-1.5" : "px-3 py-2"
+        } ${busy || !status ? "opacity-65 cursor-default" : ""}`}
       >
-        {/* Top row: Pane badge + Audio routing pill */}
-        <div className="flex items-center justify-between gap-1">
+        {/* Subtle pane corner tag when 3-way or PiP */}
+        {(isSubPip || threeWay) && !compact && (
           <span
-            className={`font-medium uppercase tracking-wider text-slate-400 ${
-              compact ? "text-[9px]" : "text-[10px]"
-            }`}
+            style={{ color: "var(--text-muted)" }}
+            className="absolute top-1.5 left-2 text-[9px] font-medium tracking-wide uppercase"
           >
-            {isSubPip ? "PiP Sub" : pane.label}
+            {isSubPip ? "PiP" : pane.label}
           </span>
+        )}
 
+        {/* Main centered label: "Gaming PC · DisplayPort" + inline audio toggle */}
+        <div
+          className={`flex items-center justify-center gap-1.5 max-w-full ${
+            threeWay || compact ? "flex-col gap-0.5" : "flex-row"
+          }`}
+        >
+          <div className="flex items-center gap-1.5 min-w-0 max-w-full">
+            {src && !compact && (
+              <span style={{ color: "var(--text-secondary)" }} className="shrink-0">
+                <PortGlyph source={src} className="w-3.5 h-3.5" />
+              </span>
+            )}
+            <span
+              style={{ color: "var(--text-primary)" }}
+              className={`font-medium truncate leading-tight ${
+                compact ? "text-[10.5px]" : threeWay ? "text-xs" : "text-[13px]"
+              }`}
+            >
+              {primaryLabel}
+            </span>
+            {!compact && !threeWay && secondaryLabel && (
+              <span
+                style={{ color: "var(--text-secondary)" }}
+                className="text-[12px] shrink-0"
+              >
+                · {secondaryLabel}
+              </span>
+            )}
+          </div>
+
+          {!compact && threeWay && secondaryLabel && (
+            <span
+              style={{ color: "var(--text-muted)" }}
+              className="text-[10px] truncate"
+            >
+              {secondaryLabel}
+            </span>
+          )}
+
+          {compact && secondaryLabel && (
+            <span
+              style={{ color: "var(--text-muted)" }}
+              className="text-[9px] truncate"
+            >
+              {secondaryLabel}
+            </span>
+          )}
+
+          {/* Inline Speaker Badge */}
           {!isOff && status && (
             <button
               type="button"
@@ -130,92 +206,54 @@ export function MonitorCanvas({
               }}
               title={
                 isAudioActive
-                  ? "Active audio source"
-                  : `Route audio to ${pane.label}`
+                  ? "Audio playing from this pane"
+                  : `Switch audio to ${pane.label}`
               }
-              className={`inline-flex items-center gap-1 rounded-full transition-all cursor-pointer disabled:opacity-40 ${
-                compact ? "px-1.5 py-0.5 text-[9px]" : "px-2 py-0.5 text-[10px]"
+              style={{
+                background: isAudioActive
+                  ? "var(--surface-control-hover)"
+                  : "transparent",
+                color: isAudioActive
+                  ? "var(--text-primary)"
+                  : "var(--text-muted)",
+              }}
+              className={`rounded-md transition-opacity cursor-pointer disabled:opacity-40 ${
+                compact
+                  ? "absolute top-1 right-1 p-0.5"
+                  : threeWay
+                  ? "absolute top-1.5 right-1.5 p-1"
+                  : "p-1 shrink-0"
               } ${
                 isAudioActive
-                  ? "bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/50"
-                  : "bg-slate-950/60 text-slate-500 hover:text-slate-200 hover:bg-slate-800"
+                  ? "opacity-100"
+                  : "opacity-0 group-hover:opacity-80 hover:!opacity-100"
               }`}
             >
               {isAudioActive ? (
-                <Volume2 className={compact ? "w-2.5 h-2.5" : "w-3 h-3"} />
+                <Volume2 className={compact ? "w-2.5 h-2.5" : "w-3.5 h-3.5"} />
               ) : (
-                <VolumeX className={compact ? "w-2.5 h-2.5" : "w-3 h-3"} />
+                <VolumeX className={compact ? "w-2.5 h-2.5" : "w-3.5 h-3.5"} />
               )}
-              {!compact && <span>{isAudioActive ? "Audio" : "Mute"}</span>}
             </button>
           )}
         </div>
 
-        {/* Center / Bottom: Device alias button */}
-        <button
-          type="button"
-          disabled={busy || !status}
-          onClick={() => setOpenPane(isMenuOpen ? null : pane.channel)}
-          className="mt-auto flex items-center justify-between gap-1.5 w-full text-left rounded-lg px-2 py-1.5 bg-slate-950/55 hover:bg-slate-950/85 border border-white/8 hover:border-white/20 transition-all cursor-pointer disabled:opacity-50"
-        >
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span
-              className="flex items-center justify-center rounded-md shrink-0"
-              style={{
-                width: compact ? 18 : 24,
-                height: compact ? 18 : 24,
-                backgroundColor: alias ? `${alias.color}25` : "rgba(148,163,184,0.12)",
-                color: alias ? alias.color : "#94a3b8",
-              }}
-            >
-              <DeviceIcon
-                name={alias?.icon ?? "monitor"}
-                className={compact ? "w-3 h-3" : "w-3.5 h-3.5"}
-              />
-            </span>
-            <div className="min-w-0">
-              <div
-                className={`font-semibold text-slate-100 truncate leading-tight ${
-                  compact ? "text-[11px]" : "text-xs"
-                }`}
-              >
-                {alias
-                  ? alias.name
-                  : unreported
-                  ? "Not reported"
-                  : status
-                  ? "Unknown"
-                  : "Offline"}
-              </div>
-              {!compact && (
-                <div className="text-[10px] text-slate-400 font-mono truncate">
-                  {src
-                    ? SOURCE_PORT_LABEL[src]
-                    : unreported
-                    ? "Click to assign"
-                    : "—"}
-                </div>
-              )}
-            </div>
-          </div>
-          <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        </button>
-
-        {/* Source Picker Popover */}
+        {/* Frosted Source Picker Popover */}
         {isMenuOpen && (
           <div
-            className="absolute inset-x-1.5 top-1.5 z-30 rounded-xl bg-slate-950/95 backdrop-blur-xl border border-white/15 shadow-2xl p-1.5 flex flex-col gap-0.5"
             onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "var(--surface-popover)",
+              borderColor: "var(--border-strong)",
+              boxShadow: "0 16px 40px rgba(0, 0, 0, 0.5)",
+            }}
+            className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-40 w-48 rounded-xl border p-1.5 text-left backdrop-blur-xl"
           >
-            <div className="flex items-center justify-between px-2 py-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
-              <span>Select Input</span>
-              <button
-                type="button"
-                onClick={() => setOpenPane(null)}
-                className="text-slate-500 hover:text-slate-200 cursor-pointer"
-              >
-                ESC
-              </button>
+            <div
+              style={{ color: "var(--text-muted)" }}
+              className="px-2 py-1 text-[10px] font-medium uppercase tracking-wider"
+            >
+              {isOff ? "Main Input" : `${pane.label} Input`}
             </div>
             {ALL_SOURCES.map((sourceCode) => {
               const a = aliases[sourceCode];
@@ -225,24 +263,28 @@ export function MonitorCanvas({
                   key={sourceCode}
                   type="button"
                   onClick={() => handleSourcePick(pane.channel, sourceCode)}
-                  className={`flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
-                    selected
-                      ? "bg-sky-500/20 text-sky-200"
-                      : "hover:bg-white/8 text-slate-200"
-                  }`}
+                  style={{
+                    background: selected
+                      ? "var(--surface-control-hover)"
+                      : "transparent",
+                    color: "var(--text-primary)",
+                  }}
+                  className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs hover:opacity-90 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: a.color }}
-                    />
-                    <span className="text-xs font-medium truncate">{a.name}</span>
+                    <span style={{ color: "var(--text-secondary)" }}>
+                      <PortGlyph source={sourceCode} className="w-3.5 h-3.5" />
+                    </span>
+                    <span className="truncate font-medium">{a.name}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="text-[10px] font-mono text-slate-500">
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span
+                      style={{ color: "var(--text-muted)" }}
+                      className="text-[10px]"
+                    >
                       {SOURCE_PORT_LABEL[sourceCode]}
                     </span>
-                    {selected && <Check className="w-3 h-3 text-sky-400" />}
+                    {selected && <Check className="w-3.5 h-3.5" />}
                   </div>
                 </button>
               );
@@ -258,76 +300,94 @@ export function MonitorCanvas({
       className="relative flex flex-col items-center w-full"
       onClick={() => openPane && setOpenPane(null)}
     >
-      {/* Ambient Core Lighting Glow Halo */}
-      <div
-        className={`pointer-events-none absolute -inset-x-3 -inset-y-2 rounded-3xl blur-2xl opacity-55 transition-all duration-700 ${glowStyle.className}`}
-        style={{ background: glowStyle.background }}
-      />
-
-      {/* Curved Odyssey G95NC Outer Bezel */}
-      <div className="relative z-10 w-full rounded-2xl p-[5px] bg-gradient-to-b from-slate-700/80 via-slate-900 to-slate-950 shadow-[0_18px_45px_-12px_rgba(0,0,0,0.85)] border border-white/12">
-        {/* True 32:9 Display Area */}
+      {/* Subtle Realistic Rear Core Lighting Aura */}
+      {aura && (
         <div
-          className="relative w-full rounded-[11px] bg-slate-950 overflow-visible"
-          style={{ aspectRatio: compact ? "32 / 11" : "32 / 9.8" }}
-        >
-          {isPip ? (
-            <div className="relative w-full h-full rounded-[11px] overflow-visible">
-              <div className="w-full h-full rounded-[11px] overflow-visible border border-white/8">
-                {renderPaneContent(meta.panes[0])}
-              </div>
-              <div
-                className={`absolute right-2.5 top-2.5 z-20 rounded-lg border border-sky-400/50 bg-slate-900/95 shadow-2xl overflow-visible ${
-                  compact ? "w-[44%] h-[58%]" : "w-[36%] h-[58%]"
-                }`}
-              >
-                {renderPaneContent(meta.panes[1], true)}
-              </div>
-            </div>
-          ) : (
-            <div className="flex w-full h-full gap-1.5">
-              {meta.panes.map((pane, idx) => {
-                const flexGrow = meta.paneWidths[idx] ?? 1;
-                return (
-                  <div
-                    key={pane.channel}
-                    style={{ flex: `${flexGrow} 1 0%` }}
-                    className="h-full rounded-[9px] border border-white/8 bg-slate-900/85 overflow-visible"
-                  >
-                    {renderPaneContent(pane)}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+          className={`pointer-events-none absolute inset-x-4 -inset-y-2 rounded-full blur-2xl opacity-50 transition-all duration-700 ${aura.className}`}
+          style={{ background: aura.background }}
+        />
+      )}
 
-        {/* Subtle metallic chin */}
-        <div className="flex items-center justify-between px-3 pt-1 pb-0.5 text-[9px] tracking-widest uppercase text-slate-500">
-          <span className="font-mono">
-            {meta.resolutionText} · {meta.aspectText}
-          </span>
-          <span className="font-semibold text-slate-400/80">
-            ODYSSEY NEO G9 57&quot;
-          </span>
-          <span className="font-mono">
-            {status
-              ? `E2 0x${status.layoutStatusRaw
-                  .toString(16)
-                  .toUpperCase()
-                  .padStart(4, "0")}`
-              : "NO SIGNAL"}
-          </span>
+      {/* Curved Odyssey Neo G9 57" Hardware Bezel */}
+      <div
+        className="relative z-10 w-full"
+        style={{
+          perspective: "1100px",
+        }}
+      >
+        <div
+          style={{
+            background: "var(--bezel-outer)",
+            borderColor: "var(--bezel-edge)",
+            boxShadow:
+              "0 18px 42px -12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14)",
+          }}
+          className={`w-full border ${
+            compact ? "rounded-[10px] p-[4px]" : "rounded-[13px] p-[6px]"
+          }`}
+        >
+          {/* Inner 32:9 Display Area */}
+          <div
+            style={{
+              background: "var(--bezel-inner)",
+              aspectRatio: compact ? "32 / 10.6" : "32 / 9.8",
+            }}
+            className="relative w-full rounded-[8px] p-[4px] overflow-visible"
+          >
+            {isPip ? (
+              <div className="relative w-full h-full">
+                {renderPane(meta.panes[0])}
+                <div
+                  className={`absolute right-2 top-2 z-20 shadow-2xl ${
+                    compact ? "w-[44%] h-[60%]" : "w-[36%] h-[58%]"
+                  }`}
+                >
+                  {renderPane(meta.panes[1], true)}
+                </div>
+              </div>
+            ) : (
+              <div className="flex w-full h-full gap-1.5">
+                {meta.panes.map((pane, idx) => {
+                  const flexGrow = meta.paneWidths[idx] ?? 1;
+                  return (
+                    <div
+                      key={pane.channel}
+                      style={{ flex: `${flexGrow} 1 0%` }}
+                      className="h-full min-w-0"
+                    >
+                      {renderPane(pane)}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Minimalist Stand Silhouette */}
-      {!compact && (
-        <div className="relative z-0 flex flex-col items-center -mt-0.5">
-          <div className="w-12 h-3 bg-gradient-to-b from-slate-800 to-slate-900 border-x border-white/10" />
-          <div className="w-40 h-1.5 rounded-full bg-gradient-to-r from-transparent via-slate-600/70 to-transparent" />
-        </div>
-      )}
+      {/* Iconic Slim Brushed-Aluminum V-Stand */}
+      <svg
+        viewBox="0 0 280 34"
+        className={`relative z-0 -mt-[1px] ${compact ? "w-36 h-4" : "w-56 h-7"}`}
+        fill="none"
+      >
+        <defs>
+          <linearGradient id="odyssey-neck" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--bezel-outer)" />
+            <stop offset="100%" stopColor="var(--stand-top)" />
+          </linearGradient>
+          <linearGradient id="odyssey-foot" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="var(--stand-top)" stopOpacity="0.45" />
+            <stop offset="50%" stopColor="var(--stand-base)" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="var(--stand-top)" stopOpacity="0.45" />
+          </linearGradient>
+        </defs>
+        <path d="M128 0 H152 L149 20 H131 Z" fill="url(#odyssey-neck)" />
+        <path
+          d="M140 17 L44 31 L56 33 L140 22 L224 33 L236 31 Z"
+          fill="url(#odyssey-foot)"
+        />
+      </svg>
     </div>
   );
 }
