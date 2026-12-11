@@ -2,6 +2,27 @@
   "name": "odyssey-deck",
   "private": true,
   "version": "0.1.0",
+  "description": "Control deck for the Samsung Odyssey Neo G9 57\" (G95NC): PBP/PiP layouts, inputs, audio, brightness and Core Lighting over DDC/CI",
+  "author": "Murat Ozcan",
+  "license": "MIT",
+  "homepage": "https://github.com/MuratOzc/odyssey-deck",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MuratOzc/odyssey-deck.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MuratOzc/odyssey-deck/issues"
+  },
+  "keywords": [
+    "samsung",
+    "odyssey-neo-g9",
+    "g95nc",
+    "ddc-ci",
+    "pbp",
+    "pip",
+    "monitor",
+    "tauri"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",

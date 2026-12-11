@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Cross-platform DDC/CI control deck for the Samsung Odyssey Neo G9 57 (G95NC)"
 authors = ["Murat Ozcan"]
 license = "MIT"
+repository = "https://github.com/MuratOzc/odyssey-deck"
+readme = "../README.md"
 edition = "2021"
 
 [lib]
