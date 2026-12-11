@@ -1,0 +1,253 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "./api";
+import type {
+  AppConfig,
+  AppSnapshot,
+  InputAlias,
+  Layout,
+  LightingEffect,
+  MonitorStatus,
+  PaneChannel,
+  Preset,
+  SourceCode,
+} from "./types";
+import { FlyoutView } from "./views/FlyoutView";
+import { MainView } from "./views/MainView";
+
+const SAFETY_COUNTDOWN_SECS = 15;
+
+const EMPTY_SNAPSHOT: AppSnapshot = {
+  status: null,
+  extras: null,
+  transport: {
+    kind: "DISCONNECTED",
+    detail: "Initializing…",
+    hardwareId: null,
+    confirmsWrites: true,
+  },
+  config: {
+    presets: [],
+    inputAliases: {
+      DP: { name: "DisplayPort", icon: "monitor", color: "#38bdf8" },
+      HDMI1: { name: "HDMI 1", icon: "laptop", color: "#a78bfa" },
+      HDMI2: { name: "HDMI 2", icon: "gamepad", color: "#34d399" },
+      HDMI3: { name: "HDMI 3", icon: "tv", color: "#fb923c" },
+    },
+    enableSafetyCountdown: true,
+    closeToTray: true,
+    theme: "dark",
+    ddcutilPath: "ddcutil",
+    betterdisplaycliPath: "betterdisplaycli",
+  },
+  lastError: null,
+  busy: true,
+  busyStep: "Connecting to G95NC…",
+};
+
+export function App() {
+  const mode =
+    new URLSearchParams(window.location.search).get("mode") === "flyout"
+      ? "flyout"
+      : "main";
+
+  const [snapshot, setSnapshot] = useState<AppSnapshot>(EMPTY_SNAPSHOT);
+  const [progressStep, setProgressStep] = useState<string | null>(null);
+  const [safetySeconds, setSafetySeconds] = useState<number | null>(null);
+  const revertTargetRef = useRef<MonitorStatus | null>(null);
+
+  useEffect(() => {
+    void api.getSnapshot().then(setSnapshot).catch(() => {});
+
+    const unsubs: (() => void)[] = [];
+    void api.onStateUpdated((snap) => setSnapshot(snap)).then((u) => unsubs.push(u));
+    void api
+      .onOperationProgress((p) => {
+        setProgressStep(p.busy ? p.step : null);
+      })
+      .then((u) => unsubs.push(u));
+    void api
+      .onFlyoutOpened(() => {
+        if (mode === "flyout") {
+          void api.getSnapshot().then(setSnapshot);
+        }
+      })
+      .then((u) => unsubs.push(u));
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [mode]);
+
+  const handleRevertSafety = useCallback(() => {
+    const prev = revertTargetRef.current;
+    revertTargetRef.current = null;
+    setSafetySeconds(null);
+    if (prev) {
+      void api.revertStatus(prev).then(setSnapshot).catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    if (safetySeconds === null) return;
+    if (safetySeconds <= 0) {
+      handleRevertSafety();
+      return;
+    }
+    const timer = setTimeout(() => {
+      setSafetySeconds((s) => (s === null ? null : s - 1));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [safetySeconds, handleRevertSafety]);
+
+  const armSafety = (prevStatus: MonitorStatus | null) => {
+    if (snapshot.config.enableSafetyCountdown && prevStatus) {
+      revertTargetRef.current = prevStatus;
+      setSafetySeconds(SAFETY_COUNTDOWN_SECS);
+    }
+  };
+
+  const keepSafety = () => {
+    revertTargetRef.current = null;
+    setSafetySeconds(null);
+  };
+
+  const handleRefresh = (rediscover = false) => {
+    void api.refreshMonitor(rediscover).then(setSnapshot).catch(() => {});
+  };
+
+  const handleSelectLayout = (layout: Layout) => {
+    const prev = snapshot.status;
+    void api
+      .setLayout(layout)
+      .then((snap) => {
+        setSnapshot(snap);
+        armSafety(prev);
+      })
+      .catch(() => {});
+  };
+
+  const handleSelectPaneSource = (channel: PaneChannel, source: SourceCode) => {
+    const prev = snapshot.status;
+    void api
+      .setPaneSource(channel, source)
+      .then((snap) => {
+        setSnapshot(snap);
+        armSafety(prev);
+      })
+      .catch(() => {});
+  };
+
+  const handleSelectMainSource = (source: SourceCode) => {
+    const prev = snapshot.status;
+    void api
+      .setMainSource(source)
+      .then((snap) => {
+        setSnapshot(snap);
+        armSafety(prev);
+      })
+      .catch(() => {});
+  };
+
+  const handleSelectAudio = (audioIndex: number) => {
+    void api.setAudioSource(audioIndex).then(setSnapshot).catch(() => {});
+  };
+
+  const handleApplyPreset = (presetId: string) => {
+    const prev = snapshot.status;
+    void api
+      .applyPreset(presetId)
+      .then((snap) => {
+        setSnapshot(snap);
+        armSafety(prev);
+      })
+      .catch(() => {});
+  };
+
+  const handleBrightness = async (value: number) => {
+    try {
+      const snap = await api.setBrightness(value);
+      setSnapshot(snap);
+    } catch {
+      // handled via snapshot error
+    }
+  };
+
+  const handleToggleLighting = (on: boolean) => {
+    void api.setLightingOn(on).then(setSnapshot).catch(() => {});
+  };
+
+  const handleLightingEffect = (effect: LightingEffect) => {
+    void api.setLightingEffect(effect).then(setSnapshot).catch(() => {});
+  };
+
+  const handleLightingColour = (colour: number) => {
+    void api.setLightingColour(colour).then(setSnapshot).catch(() => {});
+  };
+
+  const handleSavePreset = (preset: Preset) => {
+    void api.savePreset(preset).then(setSnapshot).catch(() => {});
+  };
+
+  const handleDeletePreset = (id: string) => {
+    void api.deletePreset(id).then(setSnapshot).catch(() => {});
+  };
+
+  const handleUpdateAliases = (aliases: Record<SourceCode, InputAlias>) => {
+    void api.updateInputAliases(aliases).then(setSnapshot).catch(() => {});
+  };
+
+  const handleSaveSettings = (cfg: AppConfig) => {
+    void api.saveSettings(cfg).then(setSnapshot).catch(() => {});
+  };
+
+  const handleClearError = () => {
+    void api.clearError();
+  };
+
+  if (mode === "flyout") {
+    return (
+      <FlyoutView
+        snapshot={snapshot}
+        progressStep={progressStep}
+        safetySeconds={safetySeconds}
+        onRefresh={() => handleRefresh(true)}
+        onOpenMain={() => void api.openMainWindow()}
+        onSelectLayout={handleSelectLayout}
+        onSelectPaneSource={handleSelectPaneSource}
+        onSelectMainSource={handleSelectMainSource}
+        onSelectAudio={handleSelectAudio}
+        onApplyPreset={handleApplyPreset}
+        onBrightness={handleBrightness}
+        onToggleLighting={handleToggleLighting}
+        onKeepSafety={keepSafety}
+        onRevertSafety={handleRevertSafety}
+        onClearError={handleClearError}
+      />
+    );
+  }
+
+  return (
+    <MainView
+      snapshot={snapshot}
+      progressStep={progressStep}
+      safetySeconds={safetySeconds}
+      onRefresh={handleRefresh}
+      onSelectLayout={handleSelectLayout}
+      onSelectPaneSource={handleSelectPaneSource}
+      onSelectMainSource={handleSelectMainSource}
+      onSelectAudio={handleSelectAudio}
+      onApplyPreset={handleApplyPreset}
+      onSavePreset={handleSavePreset}
+      onDeletePreset={handleDeletePreset}
+      onBrightness={handleBrightness}
+      onToggleLighting={handleToggleLighting}
+      onLightingEffect={handleLightingEffect}
+      onLightingColour={handleLightingColour}
+      onUpdateAliases={handleUpdateAliases}
+      onSaveSettings={handleSaveSettings}
+      onKeepSafety={keepSafety}
+      onRevertSafety={handleRevertSafety}
+      onClearError={handleClearError}
+    />
+  );
+}

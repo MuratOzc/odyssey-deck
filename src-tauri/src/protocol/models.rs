@@ -1,0 +1,321 @@
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum LayoutGroup {
+    Off,
+    TwoWay,
+    ThreeWay,
+    Pip,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum Layout {
+    Off,
+    Pbp2_50_50,
+    Pbp2LargeLeft,
+    Pbp2LargeRight,
+    Pbp3Equal,
+    Pbp3_50_25_25,
+    Pbp3_25_50_25,
+    Pbp3_25_25_50,
+    Pip,
+}
+
+impl Layout {
+    pub const ALL: [Layout; 9] = [
+        Layout::Off,
+        Layout::Pbp2_50_50,
+        Layout::Pbp2LargeLeft,
+        Layout::Pbp2LargeRight,
+        Layout::Pbp3Equal,
+        Layout::Pbp3_50_25_25,
+        Layout::Pbp3_25_50_25,
+        Layout::Pbp3_25_25_50,
+        Layout::Pip,
+    ];
+
+    /// Value written to VCP 0xE2 to select this layout.
+    pub const fn code(self) -> u16 {
+        match self {
+            Layout::Off => 0x00,
+            Layout::Pbp2_50_50 => 0x03,
+            Layout::Pbp2LargeLeft => 0x04,
+            Layout::Pbp2LargeRight => 0x05,
+            Layout::Pbp3Equal => 0x06,
+            Layout::Pbp3_50_25_25 => 0x07,
+            Layout::Pbp3_25_50_25 => 0x08,
+            Layout::Pbp3_25_25_50 => 0x09,
+            Layout::Pip => 0x10,
+        }
+    }
+
+    /// Layout index reported in E2 bits 1-3.
+    pub const fn status_index(self) -> Option<u8> {
+        match self {
+            Layout::Off => None,
+            Layout::Pbp2_50_50 => Some(0),
+            Layout::Pbp2LargeLeft => Some(1),
+            Layout::Pbp2LargeRight => Some(2),
+            Layout::Pbp3Equal => Some(3),
+            Layout::Pbp3_50_25_25 => Some(4),
+            Layout::Pbp3_25_50_25 => Some(5),
+            Layout::Pbp3_25_25_50 => Some(6),
+            Layout::Pip => Some(7),
+        }
+    }
+
+    pub const fn from_status_index(index: u8) -> Option<Layout> {
+        match index {
+            0 => Some(Layout::Pbp2_50_50),
+            1 => Some(Layout::Pbp2LargeLeft),
+            2 => Some(Layout::Pbp2LargeRight),
+            3 => Some(Layout::Pbp3Equal),
+            4 => Some(Layout::Pbp3_50_25_25),
+            5 => Some(Layout::Pbp3_25_50_25),
+            6 => Some(Layout::Pbp3_25_25_50),
+            7 => Some(Layout::Pip),
+            _ => None,
+        }
+    }
+
+    pub const fn group(self) -> LayoutGroup {
+        match self {
+            Layout::Off => LayoutGroup::Off,
+            Layout::Pbp2_50_50 | Layout::Pbp2LargeLeft | Layout::Pbp2LargeRight => {
+                LayoutGroup::TwoWay
+            }
+            Layout::Pbp3Equal
+            | Layout::Pbp3_50_25_25
+            | Layout::Pbp3_25_50_25
+            | Layout::Pbp3_25_25_50 => LayoutGroup::ThreeWay,
+            Layout::Pip => LayoutGroup::Pip,
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Layout::Off => "Single Display",
+            Layout::Pbp2_50_50 => "50 / 50 Split",
+            Layout::Pbp2LargeLeft => "21:9 + 11:9",
+            Layout::Pbp2LargeRight => "11:9 + 21:9",
+            Layout::Pbp3Equal => "Equal 3-Way",
+            Layout::Pbp3_50_25_25 => "16:9 + 8:9 + 8:9",
+            Layout::Pbp3_25_50_25 => "8:9 + 16:9 + 8:9",
+            Layout::Pbp3_25_25_50 => "8:9 + 8:9 + 16:9",
+            Layout::Pip => "Picture-in-Picture",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum SourceCode {
+    Dp,
+    Hdmi1,
+    Hdmi2,
+    Hdmi3,
+}
+
+impl SourceCode {
+    pub const ALL: [SourceCode; 4] = [
+        SourceCode::Dp,
+        SourceCode::Hdmi1,
+        SourceCode::Hdmi2,
+        SourceCode::Hdmi3,
+    ];
+
+    pub const fn e3_code(self) -> u8 {
+        match self {
+            SourceCode::Hdmi1 => 0x00,
+            SourceCode::Hdmi2 => 0x01,
+            SourceCode::Hdmi3 => 0x02,
+            SourceCode::Dp => 0x10,
+        }
+    }
+
+    pub const fn mccs_code(self) -> u16 {
+        match self {
+            SourceCode::Hdmi1 => 0x11,
+            SourceCode::Hdmi2 => 0x12,
+            SourceCode::Hdmi3 => 0x32,
+            SourceCode::Dp => 0x0F,
+        }
+    }
+
+    pub const fn from_e3_code(code: u8) -> Option<SourceCode> {
+        match code {
+            0x00 => Some(SourceCode::Hdmi1),
+            0x01 => Some(SourceCode::Hdmi2),
+            0x02 => Some(SourceCode::Hdmi3),
+            0x10 => Some(SourceCode::Dp),
+            _ => None,
+        }
+    }
+
+    pub const fn from_mccs_code(code: u16) -> Option<SourceCode> {
+        match code & 0xFF {
+            0x11 => Some(SourceCode::Hdmi1),
+            0x12 => Some(SourceCode::Hdmi2),
+            0x32 => Some(SourceCode::Hdmi3),
+            0x0F => Some(SourceCode::Dp),
+            _ => None,
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            SourceCode::Dp => "DisplayPort",
+            SourceCode::Hdmi1 => "HDMI 1",
+            SourceCode::Hdmi2 => "HDMI 2",
+            SourceCode::Hdmi3 => "HDMI 3",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum PaneChannel {
+    Pane1,
+    Pane2,
+    Pane3,
+}
+
+impl PaneChannel {
+    pub const fn channel_index(self) -> u8 {
+        match self {
+            PaneChannel::Pane1 => 0x00,
+            PaneChannel::Pane2 => 0x01,
+            PaneChannel::Pane3 => 0x02,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MonitorStatus {
+    pub layout: Layout,
+    pub layout_status_raw: u16,
+    pub pip_bits: u8,
+    pub pane_sources: BTreeMap<PaneChannel, SourceCode>,
+    pub audio_source: u8,
+    pub main_input_source: u16,
+    pub remembered_layout: Option<Layout>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum LightingEffect {
+    Aurora,
+    AuroraRotation,
+    Comet,
+    Static,
+    Rainbow,
+    Breathing,
+}
+
+impl LightingEffect {
+    pub const fn code(self) -> u16 {
+        match self {
+            LightingEffect::Aurora => 0x00,
+            LightingEffect::AuroraRotation => 0x01,
+            LightingEffect::Comet => 0x02,
+            LightingEffect::Static => 0x03,
+            LightingEffect::Rainbow => 0x04,
+            LightingEffect::Breathing => 0x05,
+        }
+    }
+
+    pub const fn from_code(code: u8) -> Option<LightingEffect> {
+        match code {
+            0x00 => Some(LightingEffect::Aurora),
+            0x01 => Some(LightingEffect::AuroraRotation),
+            0x02 => Some(LightingEffect::Comet),
+            0x03 => Some(LightingEffect::Static),
+            0x04 => Some(LightingEffect::Rainbow),
+            0x05 => Some(LightingEffect::Breathing),
+            _ => None,
+        }
+    }
+
+    pub const fn has_colour(self) -> bool {
+        matches!(
+            self,
+            LightingEffect::Comet | LightingEffect::Static | LightingEffect::Breathing
+        )
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum LightingSource {
+    Off,
+    Manual,
+    CoreSync,
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LightingStatus {
+    pub source: LightingSource,
+    pub effect: Option<LightingEffect>,
+    pub colour: Option<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MonitorExtras {
+    pub brightness: Option<u8>,
+    pub lighting: Option<LightingStatus>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum TransportKind {
+    Dxva2,
+    NvApi,
+    Ddcutil,
+    BetterDisplayCli,
+    Disconnected,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TransportInfo {
+    pub kind: TransportKind,
+    pub detail: String,
+    pub hardware_id: Option<String>,
+    pub confirms_writes: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VcpDebugEntry {
+    pub code: String,
+    pub label: String,
+    pub raw: Option<u16>,
+    pub hex: Option<String>,
+    pub note: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OperationProgress {
+    pub busy: bool,
+    pub step: String,
+}
+
+pub const VCP_BRIGHTNESS: u8 = 0x10;
+pub const VCP_MAIN_INPUT: u8 = 0x60;
+pub const VCP_LAYOUT: u8 = 0xE2;
+pub const VCP_PANE_SOURCES: u8 = 0xE3;
+pub const VCP_AUDIO_SOURCE: u8 = 0xE8;
+pub const VCP_LIGHTING_SOURCE: u8 = 0xF8;
+pub const VCP_LIGHTING_EFFECT: u8 = 0xF9;
+pub const VCP_LIGHTING_COLOUR: u8 = 0xFA;
+
+pub const MAX_BRIGHTNESS: u8 = 50;
+pub const MAX_LIGHTING_COLOUR: u8 = 51; // 13 columns x 4 rows - 1
