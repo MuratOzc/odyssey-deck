@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Keyboard, Sparkles, Sun, X } from "lucide-react";
 import {
   ALL_LAYOUTS,
@@ -337,6 +337,9 @@ export function PresetModal({
                   max={50}
                   value={brightness}
                   onChange={(e) => setBrightness(Number(e.target.value))}
+                  style={
+                    { "--range-fill": `${(brightness / 50) * 100}%` } as CSSProperties
+                  }
                   className="w-full"
                 />
                 <span

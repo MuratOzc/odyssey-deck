@@ -1,7 +1,7 @@
 {
   "name": "odyssey-deck",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Control deck for the Samsung Odyssey Neo G9 57\" (G95NC): PBP/PiP layouts, inputs, audio, brightness and Core Lighting over DDC/CI",
   "author": "Murat Ozcan",
   "license": "MIT",
