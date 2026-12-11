@@ -67,8 +67,15 @@ export function BrightnessCapsule({
   const isAvailable = brightness !== null;
   const current = draft ?? brightness ?? 0;
   const pct = Math.round((current / MAX_BRIGHTNESS) * 100);
-  // Keep a clean minimum pill cap so the icon + percentage always sit comfortably inside.
-  const visualPct = isAvailable ? Math.max(compact ? 32 : 28, pct) : 0;
+  const fillPct = isAvailable ? pct : 0;
+  const label = (
+    <>
+      <Sun className={compact ? "w-4 h-4" : "w-[17px] h-[17px]"} />
+      <span>{isAvailable ? `${pct}%` : "Unavailable"}</span>
+    </>
+  );
+  const labelClass =
+    "pointer-events-none absolute inset-0 flex items-center gap-2 px-3.5 font-medium text-[13px] tabular-nums";
 
   return (
     <div
@@ -93,6 +100,9 @@ export function BrightnessCapsule({
         if (!draggingRef.current) return;
         draggingRef.current = false;
         e.currentTarget.releasePointerCapture(e.pointerId);
+      }}
+      onPointerCancel={() => {
+        draggingRef.current = false;
       }}
       onKeyDown={(e) => {
         if (disabled || !isAvailable) return;
@@ -119,26 +129,28 @@ export function BrightnessCapsule({
           : "cursor-ew-resize"
       }`}
     >
-      {/* Filled Capsule Track */}
       <div
-        style={{
-          width: `${visualPct}%`,
-          background: "var(--capsule-fill)",
-        }}
-        className="h-full rounded-full transition-[width] duration-75 ease-out"
+        style={{ width: `${fillPct}%`, background: "var(--capsule-fill)" }}
+        className="h-full transition-[width] duration-75 ease-out"
       />
 
-      {/* Icon + Percentage Overlay */}
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-between px-3.5">
-        <div
-          style={{
-            color: isAvailable ? "var(--capsule-fill-text)" : "var(--text-muted)",
-          }}
-          className="flex items-center gap-2 font-medium text-[13px] tabular-nums"
-        >
-          <Sun className={compact ? "w-4 h-4" : "w-[17px] h-[17px]"} />
-          <span>{isAvailable ? `${pct}%` : "Unavailable"}</span>
-        </div>
+      <div
+        style={{
+          color: isAvailable ? "var(--text-primary)" : "var(--text-muted)",
+        }}
+        className={labelClass}
+      >
+        {label}
+      </div>
+      <div
+        aria-hidden
+        style={{
+          color: "var(--capsule-fill-text)",
+          clipPath: `inset(0 ${100 - fillPct}% 0 0)`,
+        }}
+        className={`${labelClass} transition-[clip-path] duration-75 ease-out`}
+      >
+        {label}
       </div>
     </div>
   );

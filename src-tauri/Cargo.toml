@@ -1,6 +1,6 @@
 [package]
 name = "odyssey-deck"
-version = "0.1.1"
+version = "0.1.2"
 description = "Cross-platform DDC/CI control deck for the Samsung Odyssey Neo G9 57 (G95NC)"
 authors = ["Murat Ozcan"]
 license = "MIT"
