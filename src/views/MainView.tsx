@@ -173,10 +173,11 @@ export function MainView({
       style={{
         background: "var(--surface-window)",
         borderColor: "var(--border-window)",
+        borderWidth: "var(--window-border)",
         boxShadow: "var(--specular-top), 0 28px 70px rgba(0, 0, 0, 0.55)",
         color: "var(--text-primary)",
       }}
-      className="h-screen w-screen rounded-[16px] border flex flex-col overflow-hidden backdrop-blur-2xl"
+      className="h-screen w-screen rounded-[var(--window-radius)] border-solid flex flex-col overflow-hidden backdrop-blur-2xl"
     >
       {/* Minimal Studio Header */}
       <header

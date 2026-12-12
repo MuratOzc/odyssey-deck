@@ -64,15 +64,19 @@ export function FlyoutView({
   const { status, extras, config, busy } = snapshot;
 
   return (
-    <div className="h-screen w-screen p-1.5 bg-transparent">
+    <div
+      style={{ padding: "var(--flyout-inset)" }}
+      className="h-screen w-screen bg-transparent"
+    >
       <div
         style={{
           background: "var(--surface-flyout)",
           borderColor: "var(--border-window)",
+          borderWidth: "var(--window-border)",
           boxShadow: "var(--specular-top), 0 22px 54px rgba(0, 0, 0, 0.65)",
           color: "var(--text-primary)",
         }}
-        className="h-full w-full rounded-[16px] border flex flex-col overflow-hidden backdrop-blur-2xl"
+        className="h-full w-full rounded-[var(--window-radius)] border-solid flex flex-col overflow-hidden backdrop-blur-2xl"
       >
         {/* Clean Centered Header */}
         <div

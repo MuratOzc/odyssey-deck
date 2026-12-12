@@ -232,3 +232,16 @@ input[type="range"]::-moz-range-thumb {
 .aura-aurora {
   animation: luminous-aurora 7s ease-in-out infinite;
 }
+
+:root {
+  --window-radius: 16px;
+  --window-border: 1px;
+  --flyout-inset: 6px;
+}
+
+/* Windows draws its own frame, corners and shadow around an undecorated window. */
+[data-os="windows"] {
+  --window-radius: 0px;
+  --window-border: 0px;
+  --flyout-inset: 0px;
+}
