@@ -342,13 +342,7 @@ export function MonitorCanvas({
                   className={`absolute z-20 shadow-2xl ${
                     pipBits & 0x40 ? "right-2" : "left-2"
                   } ${pipBits & 0x80 ? "bottom-2" : "top-2"} ${
-                    pipBits & 0x10
-                      ? compact
-                        ? "w-[44%] h-[60%]"
-                        : "w-[36%] h-[58%]"
-                      : compact
-                      ? "w-[32%] h-[46%]"
-                      : "w-[26%] h-[44%]"
+                    pipBits & 0x10 ? "w-[23%] h-[46%]" : "w-[16%] h-[32%]"
                   }`}
                 >
                   {renderPane(meta.panes[1], true)}
