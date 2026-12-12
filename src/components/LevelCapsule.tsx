@@ -8,6 +8,7 @@ interface LevelCapsuleProps {
   disabled?: boolean;
   compact?: boolean;
   pending?: boolean;
+  name?: string;
   onChange: (value: number) => Promise<void>;
 }
 
@@ -19,6 +20,7 @@ export function LevelCapsule({
   disabled = false,
   compact = false,
   pending = false,
+  name,
   onChange,
 }: LevelCapsuleProps) {
   const [draft, setDraft] = useState<number | null>(null);
@@ -70,7 +72,13 @@ export function LevelCapsule({
   const pct = Math.round((current / max) * 100);
   const step = Math.max(1, Math.round(max / 25));
   const fillPct = isAvailable ? pct : 0;
-  const label = (
+  const label = name ? (
+    <>
+      {icon}
+      <span className="truncate">{name}</span>
+      <span className="ml-auto pl-1">{isAvailable ? current : "–"}</span>
+    </>
+  ) : (
     <>
       {icon}
       <span>{isAvailable ? `${pct}%` : "Unavailable"}</span>
