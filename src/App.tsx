@@ -6,6 +6,7 @@ import type {
   InputAlias,
   Layout,
   LightingEffect,
+  MonitorExtras,
   MonitorStatus,
   PaneChannel,
   Preset,
@@ -45,6 +46,11 @@ const EMPTY_SNAPSHOT: AppSnapshot = {
   busyStep: "Connecting to G95NC…",
 };
 
+type ModeLevels = Pick<
+  MonitorExtras,
+  "brightness" | "contrast" | "sharpness" | "redGain" | "greenGain" | "blueGain"
+>;
+
 export function App() {
   const mode =
     new URLSearchParams(window.location.search).get("mode") === "flyout"
@@ -55,6 +61,21 @@ export function App() {
   const [progressStep, setProgressStep] = useState<string | null>(null);
   const [safetySeconds, setSafetySeconds] = useState<number | null>(null);
   const revertTargetRef = useRef<MonitorStatus | null>(null);
+  const [levelsPending, setLevelsPending] = useState(false);
+  const modeLevelsRef = useRef<Record<number, ModeLevels>>({});
+
+  useEffect(() => {
+    const ex = snapshot.extras;
+    if (!ex || ex.pictureMode == null || levelsPending) return;
+    modeLevelsRef.current[ex.pictureMode] = {
+      brightness: ex.brightness,
+      contrast: ex.contrast,
+      sharpness: ex.sharpness,
+      redGain: ex.redGain,
+      greenGain: ex.greenGain,
+      blueGain: ex.blueGain,
+    };
+  }, [snapshot.extras, levelsPending]);
 
   useEffect(() => {
     document.documentElement.setAttribute(
@@ -190,7 +211,24 @@ export function App() {
   const handleColourGain = (channel: "red" | "green" | "blue") =>
     levelHandler((value) => api.setColourGain(channel, value));
   const handlePictureMode = (mode: number) => {
-    void api.setPictureMode(mode).then(setSnapshot).catch(() => {});
+    setLevelsPending(true);
+    setSnapshot((prev) =>
+      prev.extras
+        ? {
+            ...prev,
+            extras: {
+              ...prev.extras,
+              ...modeLevelsRef.current[mode],
+              pictureMode: mode,
+            },
+          }
+        : prev
+    );
+    void api
+      .setPictureMode(mode)
+      .then(setSnapshot)
+      .catch(() => {})
+      .finally(() => setLevelsPending(false));
   };
   const handleMute = (muted: boolean) => {
     void api.setMuted(muted).then(setSnapshot).catch(() => {});
@@ -271,6 +309,7 @@ export function App() {
       onColourGain={handleColourGain}
       onMute={handleMute}
       onPictureMode={handlePictureMode}
+      levelsPending={levelsPending}
       onToggleLighting={handleToggleLighting}
       onLightingEffect={handleLightingEffect}
       onLightingColour={handleLightingColour}

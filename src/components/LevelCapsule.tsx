@@ -7,6 +7,7 @@ interface LevelCapsuleProps {
   max: number;
   disabled?: boolean;
   compact?: boolean;
+  pending?: boolean;
   onChange: (value: number) => Promise<void>;
 }
 
@@ -17,6 +18,7 @@ export function LevelCapsule({
   max,
   disabled = false,
   compact = false,
+  pending = false,
   onChange,
 }: LevelCapsuleProps) {
   const [draft, setDraft] = useState<number | null>(null);
@@ -123,7 +125,10 @@ export function LevelCapsule({
         borderColor: "var(--border-subtle)",
         height: compact ? 38 : 44,
       }}
+      aria-busy={pending}
       className={`relative w-full rounded-full border overflow-hidden select-none touch-none ${
+        pending ? "animate-pulse " : ""
+      }${
         disabled || !isAvailable
           ? "opacity-45 cursor-not-allowed"
           : "cursor-ew-resize"

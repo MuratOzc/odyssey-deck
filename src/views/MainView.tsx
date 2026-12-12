@@ -65,6 +65,7 @@ interface MainViewProps {
   ) => (value: number) => Promise<void>;
   onMute: (muted: boolean) => void;
   onPictureMode: (mode: number) => void;
+  levelsPending: boolean;
   onToggleLighting: (on: boolean) => void;
   onLightingEffect: (effect: LightingEffect) => void;
   onLightingColour: (colour: number) => void;
@@ -95,6 +96,7 @@ export function MainView({
   onColourGain,
   onMute,
   onPictureMode,
+  levelsPending,
   onToggleLighting,
   onLightingEffect,
   onLightingColour,
@@ -379,6 +381,7 @@ export function MainView({
           <div className="grid grid-cols-2 gap-3">
             <LevelCapsule
               label="Brightness"
+                pending={levelsPending}
               icon={<Sun className="w-[17px] h-[17px]" />}
               value={extras?.brightness ?? null}
               max={50}
@@ -398,6 +401,7 @@ export function MainView({
             <div className="grid grid-cols-2 gap-3">
               <LevelCapsule
                 label="Contrast"
+                pending={levelsPending}
                 icon={<Contrast className="w-[17px] h-[17px]" />}
                 value={extras?.contrast ?? null}
                 max={50}
@@ -480,6 +484,7 @@ export function MainView({
             <div className="grid grid-cols-2 gap-3">
               <LevelCapsule
                 label="Sharpness"
+                pending={levelsPending}
                 icon={<Focus className="w-[17px] h-[17px]" />}
                 value={extras?.sharpness ?? null}
                 max={20}
@@ -524,6 +529,7 @@ export function MainView({
                   <LevelCapsule
                     key={channel}
                     label={label}
+                pending={levelsPending}
                     icon={
                       <span className="w-[17px] text-center text-[13px] font-bold">
                         {letter}

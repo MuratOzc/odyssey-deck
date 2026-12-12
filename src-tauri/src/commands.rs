@@ -547,7 +547,6 @@ pub async fn set_picture_mode_cmd(app: AppHandle, mode: u8) -> Result<AppSnapsho
     if let Some(ex) = state.extras.lock().await.as_mut() {
         ex.picture_mode = Some(mode);
     }
-    emit_snapshot(&app).await;
 
     tokio::time::sleep(Duration::from_millis(300)).await;
     let fresh = {
