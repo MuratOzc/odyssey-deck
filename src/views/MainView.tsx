@@ -6,11 +6,14 @@ import {
   Download,
   Edit3,
   Loader2,
+  Activity,
   ArrowLeftRight,
   ChevronDown,
+  Eye,
   Focus,
   Image as ImageIcon,
   Minus,
+  Moon,
   Plus,
   RefreshCw,
   Settings,
@@ -64,6 +67,9 @@ interface MainViewProps {
     channel: "red" | "green" | "blue"
   ) => (value: number) => Promise<void>;
   onMute: (muted: boolean) => void;
+  onBlackEqualizer: (value: number) => Promise<void>;
+  onEyeSaver: (level: number) => void;
+  onAdaptiveSync: (on: boolean) => void;
   onPictureMode: (mode: number) => void;
   levelsPending: boolean;
   onToggleLighting: (on: boolean) => void;
@@ -95,6 +101,9 @@ export function MainView({
   onSharpness,
   onColourGain,
   onMute,
+  onBlackEqualizer,
+  onEyeSaver,
+  onAdaptiveSync,
   onPictureMode,
   levelsPending,
   onToggleLighting,
@@ -477,6 +486,77 @@ export function MainView({
                   })}
                 </div>
               )}
+            </div>
+          )}
+
+          {(extras?.blackEqualizer != null || extras?.adaptiveSync != null) && (
+            <div className="grid grid-cols-2 gap-3">
+              <LevelCapsule
+                label="Black Equalizer"
+                pending={levelsPending}
+                icon={<Moon className="w-[17px] h-[17px]" />}
+                value={extras?.blackEqualizer ?? null}
+                max={10}
+                disabled={busy}
+                onChange={onBlackEqualizer}
+              />
+              <button
+                type="button"
+                disabled={busy || extras?.adaptiveSync == null}
+                aria-pressed={extras?.adaptiveSync === true}
+                onClick={() => onAdaptiveSync(extras?.adaptiveSync !== true)}
+                style={{
+                  background: extras?.adaptiveSync
+                    ? "var(--accent-warm)"
+                    : "var(--surface-elevated)",
+                  borderColor: "var(--border-subtle)",
+                  color: extras?.adaptiveSync ? "#1a1612" : "var(--text-primary)",
+                }}
+                className="h-11 rounded-full border flex items-center justify-center gap-2 text-[13px] font-semibold disabled:opacity-50"
+              >
+                <Activity className="w-[17px] h-[17px]" />
+                <span>
+                  Adaptive-Sync {extras?.adaptiveSync ? "On" : "Off"}
+                </span>
+              </button>
+            </div>
+          )}
+
+          {extras?.eyeSaver != null && (
+            <div
+              style={{
+                background: "var(--surface-elevated)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="h-11 rounded-full border flex items-center gap-2.5 px-4 text-[13px] font-semibold"
+            >
+              <Eye className="w-[17px] h-[17px]" />
+              <span>Eye Saver</span>
+              <div className="ml-auto flex gap-1.5">
+                {["Off", "Low", "High"].map((name, index) => {
+                  const active = extras.eyeSaver === index;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onEyeSaver(index)}
+                      style={{
+                        background: active
+                          ? "var(--inv-bg)"
+                          : "var(--surface-control)",
+                        color: active
+                          ? "var(--inv-text)"
+                          : "var(--text-secondary)",
+                      }}
+                      className="px-3 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
+                    >
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 

@@ -273,6 +273,9 @@ pub struct MonitorExtras {
     pub volume: Option<u8>,
     pub muted: Option<bool>,
     pub picture_mode: Option<u8>,
+    pub black_equalizer: Option<u8>,
+    pub eye_saver: Option<u8>,
+    pub adaptive_sync: Option<bool>,
     pub sharpness: Option<u8>,
     pub red_gain: Option<u8>,
     pub green_gain: Option<u8>,
@@ -288,6 +291,9 @@ impl MonitorExtras {
             volume: self.volume.or(previous.volume),
             muted: self.muted.or(previous.muted),
             picture_mode: self.picture_mode.or(previous.picture_mode),
+            black_equalizer: self.black_equalizer.or(previous.black_equalizer),
+            eye_saver: self.eye_saver.or(previous.eye_saver),
+            adaptive_sync: self.adaptive_sync.or(previous.adaptive_sync),
             sharpness: self.sharpness.or(previous.sharpness),
             red_gain: self.red_gain.or(previous.red_gain),
             green_gain: self.green_gain.or(previous.green_gain),
@@ -340,7 +346,10 @@ pub const VCP_VOLUME: u8 = 0x62;
 pub const VCP_RED_GAIN: u8 = 0x16;
 pub const VCP_GREEN_GAIN: u8 = 0x18;
 pub const VCP_BLUE_GAIN: u8 = 0x1A;
+pub const VCP_EYE_SAVER: u8 = 0x0A;
 pub const VCP_PICTURE_MODE: u8 = 0x2D;
+pub const VCP_BLACK_EQUALIZER: u8 = 0x2F;
+pub const VCP_ADAPTIVE_SYNC: u8 = 0xF2;
 pub const VCP_SHARPNESS: u8 = 0x87;
 pub const VCP_MUTE: u8 = 0x8D;
 pub const VCP_MAIN_INPUT: u8 = 0x60;
@@ -367,6 +376,8 @@ pub const PICTURE_MODES: [&str; 10] = [
     "Original",
     "Custom",
 ];
+pub const MAX_BLACK_EQUALIZER: u8 = 10;
+pub const MAX_EYE_SAVER: u8 = 2;
 pub const MAX_SHARPNESS: u8 = 20;
 pub const MAX_COLOUR_GAIN: u8 = 100;
 pub const MUTE_ON: u16 = 0x01;

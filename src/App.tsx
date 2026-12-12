@@ -48,7 +48,7 @@ const EMPTY_SNAPSHOT: AppSnapshot = {
 
 type ModeLevels = Pick<
   MonitorExtras,
-  "brightness" | "contrast" | "sharpness" | "redGain" | "greenGain" | "blueGain"
+  "brightness" | "contrast" | "sharpness" | "redGain" | "greenGain" | "blueGain" | "blackEqualizer"
 >;
 
 export function App() {
@@ -74,6 +74,7 @@ export function App() {
       redGain: ex.redGain,
       greenGain: ex.greenGain,
       blueGain: ex.blueGain,
+      blackEqualizer: ex.blackEqualizer,
     };
   }, [snapshot.extras, levelsPending]);
 
@@ -230,6 +231,13 @@ export function App() {
       .catch(() => {})
       .finally(() => setLevelsPending(false));
   };
+  const handleBlackEqualizer = levelHandler(api.setBlackEqualizer);
+  const handleEyeSaver = (level: number) => {
+    void api.setEyeSaver(level).then(setSnapshot).catch(() => {});
+  };
+  const handleAdaptiveSync = (on: boolean) => {
+    void api.setAdaptiveSync(on).then(setSnapshot).catch(() => {});
+  };
   const handleMute = (muted: boolean) => {
     void api.setMuted(muted).then(setSnapshot).catch(() => {});
   };
@@ -308,6 +316,9 @@ export function App() {
       onSharpness={handleSharpness}
       onColourGain={handleColourGain}
       onMute={handleMute}
+      onBlackEqualizer={handleBlackEqualizer}
+      onEyeSaver={handleEyeSaver}
+      onAdaptiveSync={handleAdaptiveSync}
       onPictureMode={handlePictureMode}
       levelsPending={levelsPending}
       onToggleLighting={handleToggleLighting}

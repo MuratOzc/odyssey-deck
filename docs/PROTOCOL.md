@@ -49,8 +49,10 @@ to recognise the G95NC. The low byte is a set of bit fields:
 |---|---|---|
 | 0 | `0x01` | 1 = PBP/PiP on, 0 = off |
 | 1-3 | `0x0E` | Layout number (table below). Kept while off: it's the layout "on" will return to. |
-| 4-6 | `0x70` | PiP size and position. Present in **every** layout, not just PiP. |
-| 7 | `0x80` | Unknown. Set in another unit's captures (`0x39D1`, `0x39D3`, ...); never seen set here. |
+| 4-5 | `0x30` | PiP size. `0x10` after choosing a larger size in the menu; other values not recorded. |
+| 6-7 | `0xC0` | PiP position. `0x00`, `0x40` and `0x80` were read while moving the inset through the menu's positions; `0xC0` is presumably the fourth corner. |
+
+The PiP bits are present in **every** layout, not just PiP.
 
 | # | Layout | Pane widths (px) | Read when on | Read when off |
 |---|---|---|---|---|
@@ -68,7 +70,8 @@ Every pane is the panel's full 2160 px height.
 **Always decode by masking, never by comparing whole values.** Once PiP's size or position has
 been changed in the menu, bits 4-6 are set in every layout. For example, after setting PiP to
 large and top-right, Large-1 / Small-2 reads `0x3953` instead of `0x3903`, and PiP reads `0x395F`.
-Only two values of these bits are known: `0x10` = large, `0x40` = top-right.
+Measured while changing PiP in the menu: `0x390F` → `0x391F` (size) → `0x395F` → `0x399F` →
+`0x391F` (positions). Which corner each position value is was not recorded.
 
 `0x0000` was never read on this monitor; other setups have reported it as a stale echo while the
 bus is busy, so treat it as "unknown, read again".
@@ -233,8 +236,9 @@ A read-only scan of `E0`-`FF` found these answering besides E2, E3 and E8: `E0`,
 meanings are unknown. What's been seen:
 
 - `ED`, `EE` and `EF` read `0x00FD` while PBP/PiP is on and `0x0000` while off.
-- `F2` changed from `0x0000` to `0x0010` when the PiP position was changed in the menu, but it
-  also changes on its own between sessions.
+- `F2` is Adaptive-Sync: `01` on, `00` off, read and write. Turning it off reads back at once;
+  turning it on took more than 5 s to read back `01`. The menu greys out response time while it
+  is on.
 - `FE` read `2` in Large-1 / Small-2 and `1` in 50/50, not consistently.
 - Other values in Large-1 / Small-2: `E1`=`0x0001`, `EB`=`0x00A0`, `F1`=`0x0100`,
   `F8`=`0x0001`, `F9`=`0x0003`, `FA`=`0x0026`; `E0`, `E4`, `E5`, `E6`, `E9`, `EC`, `F5`, `F7`, `FC`
@@ -245,7 +249,7 @@ What other sources suggest, none of it confirmed on this monitor:
 - **`0xFD` means "not available in the current state"**, as it does on the lighting codes; the
   same convention is used on other Odyssey models. So `ED`, `EE` and `EF` are probably three
   settings the monitor disables in PBP/PiP, not mirrors of the on/off state.
-- `F2` is Adaptive-Sync and `E4` is PC/AV mode on an Odyssey OLED G7
+- `E4` is PC/AV mode on an Odyssey OLED G7
   ([touste/samsung-monitor-control](https://github.com/touste/samsung-monitor-control)).
 - `ED`, `EF` and `F1` were seen in Samsung Display Manager's own traffic, along with the
   lighting codes, so tracing that program is the way to learn what they do.
@@ -271,9 +275,11 @@ standard codes it does list, with the ranges the monitor reports:
 |---|---|---|---|
 | `10` | Brightness | 0-50 | |
 | `12` | Contrast | 0-50 | |
-| `14` | Colour preset | `05`, `08`, `0B`, `0C` advertised | read `01` with maximum `04` here, so the readback doesn't use the advertised values; not written |
+| `14` | Colour tone | 0-4 | the advertised `05`, `08`, `0B`, `0C` are not what it uses: the menu's colour tone options read and write as `00`-`04`. Option names not recorded. Reads `0xFD` while Eye Saver is on |
 | `16` `18` `1A` | Red, green, blue gain | 0-100 | all read 50 at defaults |
 | `2D` | Picture mode | 0-9 | not in the capabilities string. `00` Entertain, `01` Graphic, `02` Eco, `03` Game Standard, `04` RPG, `05` RTS, `06` FPS, `07` Sports, `08` Original, `09` Custom: the menu's order, measured by stepping through it. Brightness and other settings change with the mode |
+| `2F` | Black Equalizer | 0-10 | not in the capabilities string. Reads `0xFD` while Eye Saver is on |
+| `0A` | Eye Saver | 0-2 | not in the capabilities string. `00` off, `01` and `02` the two levels |
 | `62` | Volume | 0-100 | |
 | `87` | Sharpness | 0-20 | read 10 at default |
 | `8D` | Mute | | write `01` to mute, `02` to unmute; reads back `01` muted, `00` not muted. A write of `00` is ignored. Confirmed by readback only, not by ear |
@@ -285,7 +291,6 @@ value and reported maximum:
 | VCP | Read | Max | Guess |
 |---|---|---|---|
 | `09` | `0x78` | 1 | |
-| `0A` | 0 | 2 | Eye Saver on other Samsung models |
 | `0C` | 1 | 2 | |
 | `0D`, `0F` | 3 | 6 | |
 | `23` | 2 | 3 | |
@@ -293,7 +298,6 @@ value and reported maximum:
 | `2B` | 2 | 1 | |
 | `2C` | 1 | 1 | |
 | `2E` | 1 | 3 | |
-| `2F` | 5 | 10 | Black Equalizer on other Samsung models |
 | `B6` | 3 | 9 | display technology (MCCS: 3 = LCD) |
 | `C8` | 5 | `0x10` | display controller type |
 | `C6`, `C9` | 1 | 1 | |
@@ -335,13 +339,15 @@ CoreSync). While CoreSync is on, all three are read-only; it can only be turned 
 
 ## Still unknown
 
-- What E2 bit 7 means.
 - Whether `02` works while off with PiP remembered (it would save a mode switch).
-- The full meaning of E2 bits 4-6 (PiP size and position), and any code that sets them. No
+- Which size and corner each value of E2 bits 4-7 means, and any code that sets them. No
   project has one; tracing Samsung Display Manager
   (see [mwd102/g95nc-ddc](https://github.com/mwd102/g95nc-ddc)'s `frida_vcp_trace.py`) is the
   likely way to find it.
 - What E2 values `0A`-`0F` and `11`+ do.
+- Where response time lives (and gamma, which hasn't been looked for). Changing response time
+  in the menu moved none of `0A`, `0C`, `0D`, `0F`, `14`, `23`,
+  `25`, `2B`, `2C`, `2E`, `2F`, `E4`, `EB`, `ED`, `F1`, `FE`.
 - Timing on Linux (`ddcutil`) and macOS (`betterdisplaycli`).
 - The off-state readback for layouts 5 and 6 (`0x390A`, `0x390C` expected but not seen).
 

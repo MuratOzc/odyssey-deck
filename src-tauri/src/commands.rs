@@ -567,6 +567,57 @@ pub async fn set_picture_mode_cmd(app: AppHandle, mode: u8) -> Result<AppSnapsho
 }
 
 #[tauri::command]
+pub async fn set_black_equalizer_cmd(app: AppHandle, value: u8) -> Result<AppSnapshot, String> {
+    set_level_internal(
+        &app,
+        VCP_BLACK_EQUALIZER,
+        value.min(MAX_BLACK_EQUALIZER),
+        "Black Equalizer",
+        |ex, v| ex.black_equalizer = Some(v),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn set_eye_saver_cmd(app: AppHandle, level: u8) -> Result<AppSnapshot, String> {
+    let state = app.state::<AppState>();
+    let level = level.min(MAX_EYE_SAVER);
+    let black_equalizer = {
+        let mut ctrl = state.controller.lock().await;
+        if !ctrl.set_level(VCP_EYE_SAVER, level) {
+            return Err("The monitor didn't accept the Eye Saver change.".into());
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        ctrl.read_black_equalizer()
+    };
+    if let Some(ex) = state.extras.lock().await.as_mut() {
+        ex.eye_saver = Some(level);
+        ex.black_equalizer = black_equalizer;
+    }
+    let snap = build_snapshot(&state).await;
+    let _ = app.emit("state-updated", &snap);
+    Ok(snap)
+}
+
+#[tauri::command]
+pub async fn set_adaptive_sync_cmd(app: AppHandle, on: bool) -> Result<AppSnapshot, String> {
+    let state = app.state::<AppState>();
+    let ok = {
+        let mut ctrl = state.controller.lock().await;
+        ctrl.set_level(VCP_ADAPTIVE_SYNC, on as u8)
+    };
+    if !ok {
+        return Err("The monitor didn't accept the Adaptive-Sync change.".into());
+    }
+    if let Some(ex) = state.extras.lock().await.as_mut() {
+        ex.adaptive_sync = Some(on);
+    }
+    let snap = build_snapshot(&state).await;
+    let _ = app.emit("state-updated", &snap);
+    Ok(snap)
+}
+
+#[tauri::command]
 pub async fn set_muted_cmd(app: AppHandle, muted: bool) -> Result<AppSnapshot, String> {
     let state = app.state::<AppState>();
     let ok = {

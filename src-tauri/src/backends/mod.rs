@@ -186,6 +186,9 @@ impl MonitorController {
             volume: None,
             muted: None,
             picture_mode: None,
+            black_equalizer: read(VCP_BLACK_EQUALIZER, MAX_BLACK_EQUALIZER),
+            eye_saver: None,
+            adaptive_sync: None,
             lighting: None,
         }
     }
@@ -193,6 +196,13 @@ impl MonitorController {
     pub fn set_picture_mode(&mut self, mode: u8) -> bool {
         (mode as usize) < PICTURE_MODES.len()
             && self.transport.write_vcp(VCP_PICTURE_MODE, mode as u16)
+    }
+
+    pub fn read_black_equalizer(&mut self) -> Option<u8> {
+        self.transport
+            .read_vcp(VCP_BLACK_EQUALIZER)
+            .map(|v| (v & 0xFF) as u8)
+            .filter(|&v| v <= MAX_BLACK_EQUALIZER)
     }
 
     pub fn set_muted(&mut self, muted: bool) -> bool {

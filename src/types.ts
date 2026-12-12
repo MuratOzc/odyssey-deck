@@ -66,6 +66,9 @@ export interface MonitorExtras {
   volume: number | null;
   muted: boolean | null;
   pictureMode: number | null;
+  blackEqualizer: number | null;
+  eyeSaver: number | null;
+  adaptiveSync: boolean | null;
   sharpness: number | null;
   redGain: number | null;
   greenGain: number | null;

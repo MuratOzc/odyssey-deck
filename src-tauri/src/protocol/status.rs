@@ -242,8 +242,24 @@ where
         .await
         .map(|v| (v & 0xFF) as u8)
         .filter(|&v| (v as usize) < PICTURE_MODES.len());
+    let black_equalizer = read_vcp(VCP_BLACK_EQUALIZER)
+        .await
+        .map(|v| (v & 0xFF) as u8)
+        .filter(|&v| v <= MAX_BLACK_EQUALIZER);
+    let eye_saver = read_vcp(VCP_EYE_SAVER)
+        .await
+        .map(|v| (v & 0xFF) as u8)
+        .filter(|&v| v <= MAX_EYE_SAVER);
+    let adaptive_sync = read_vcp(VCP_ADAPTIVE_SYNC).await.and_then(|v| match v {
+        0 => Some(false),
+        1 => Some(true),
+        _ => None,
+    });
     MonitorExtras {
         picture_mode,
+        black_equalizer,
+        eye_saver,
+        adaptive_sync,
         brightness: level[0],
         contrast: level[1],
         volume: level[2],

@@ -47,6 +47,12 @@ export const api = {
     invoke<AppSnapshot>("set_colour_gain_cmd", { channel, value }),
   setPictureMode: (mode: number) =>
     invoke<AppSnapshot>("set_picture_mode_cmd", { mode }),
+  setBlackEqualizer: (value: number) =>
+    invoke<AppSnapshot>("set_black_equalizer_cmd", { value }),
+  setEyeSaver: (level: number) =>
+    invoke<AppSnapshot>("set_eye_saver_cmd", { level }),
+  setAdaptiveSync: (on: boolean) =>
+    invoke<AppSnapshot>("set_adaptive_sync_cmd", { on }),
   setMuted: (muted: boolean) =>
     invoke<AppSnapshot>("set_muted_cmd", { muted }),
   setLightingOn: (on: boolean) =>

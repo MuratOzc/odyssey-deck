@@ -9,7 +9,10 @@ pub const KNOWN_CODES: &[(u8, &str)] = &[
     (VCP_RED_GAIN, "Red gain"),
     (VCP_GREEN_GAIN, "Green gain"),
     (VCP_BLUE_GAIN, "Blue gain"),
+    (VCP_EYE_SAVER, "Eye Saver"),
     (VCP_PICTURE_MODE, "Picture mode"),
+    (VCP_BLACK_EQUALIZER, "Black Equalizer"),
+    (VCP_ADAPTIVE_SYNC, "Adaptive-Sync"),
     (VCP_MAIN_INPUT, "Main input (MCCS)"),
     (VCP_VOLUME, "Volume"),
     (VCP_SHARPNESS, "Sharpness"),
@@ -26,17 +29,15 @@ pub const STANDARD_CODES: &[(u8, &str)] = &[
     (0x02, "New control value"),
     (0x08, "Restore colour defaults"),
     (0x09, "Undecoded"),
-    (0x0A, "Undecoded"),
     (0x0C, "Colour temperature request"),
     (0x0D, "Undecoded"),
     (0x0F, "Undecoded"),
-    (0x14, "Colour preset"),
+    (0x14, "Colour tone"),
     (0x23, "Undecoded"),
     (0x25, "Undecoded"),
     (0x2B, "Undecoded"),
     (0x2C, "Undecoded"),
     (0x2E, "Undecoded"),
-    (0x2F, "Undecoded"),
     (0xB0, "Settings store"),
     (0xB6, "Display technology"),
     (0xC6, "Application enable key"),
@@ -52,13 +53,12 @@ pub const STANDARD_CODES: &[(u8, &str)] = &[
 
 pub fn describe_standard(code: u8, raw: u16) -> Option<String> {
     let text = match code {
-        0x0A => "Eye Saver on other Samsung models; unconfirmed here".to_string(),
-        0x14 => "advertised values 05, 08, 0B, 0C".to_string(),
+        0x14 if raw == 0xFD => "not available now".to_string(),
+        0x14 => "0-4; option names not recorded".to_string(),
         0xDC => match PICTURE_MODES.get(raw as usize) {
             Some(name) => format!("{} · mirrors 2D, ignores writes", name),
             None => "mirrors picture mode (2D)".to_string(),
         },
-        0x2F => "Black Equalizer on other Samsung models; unconfirmed here".to_string(),
         0xDF => format!("MCCS {}.{}", raw >> 8, raw & 0xFF),
         _ => return None,
     };
@@ -102,6 +102,18 @@ pub fn describe_known(code: u8, raw: u16) -> Option<String> {
         VCP_CONTRAST => level(raw, MAX_CONTRAST),
         VCP_VOLUME => level(raw, MAX_VOLUME),
         VCP_SHARPNESS => level(raw, MAX_SHARPNESS),
+        VCP_BLACK_EQUALIZER if low == NOT_APPLICABLE => "not available now".to_string(),
+        VCP_BLACK_EQUALIZER => format!("{} of {}", low, MAX_BLACK_EQUALIZER),
+        VCP_EYE_SAVER => match low {
+            0 => "Off".to_string(),
+            1 | 2 => format!("On, level {}", low),
+            _ => "unknown".to_string(),
+        },
+        VCP_ADAPTIVE_SYNC => match raw {
+            0 => "Off".to_string(),
+            1 => "On".to_string(),
+            _ => "unknown".to_string(),
+        },
         VCP_PICTURE_MODE => PICTURE_MODES
             .get(raw as usize)
             .map(|name| name.to_string())
@@ -188,7 +200,6 @@ pub fn describe_known(code: u8, raw: u16) -> Option<String> {
 fn vendor_hint(code: u8) -> Option<&'static str> {
     match code {
         0xE4 => Some("PC/AV mode on other Odyssey models; unconfirmed here"),
-        0xF2 => Some("Adaptive-Sync on other Odyssey models; unconfirmed here"),
         0xED | 0xEF | 0xF1 => Some("sent by Samsung Display Manager"),
         0xFE => Some("has differed between layouts"),
         _ => None,
@@ -267,7 +278,8 @@ mod tests {
     fn vendor_codes_get_the_unavailable_marker_and_hints() {
         assert_eq!(describe_vendor(0xEE, 0x00FD).unwrap(), "not available now");
         assert!(describe_vendor(0xED, 0x00FD).unwrap().contains("Samsung Display Manager"));
-        assert!(describe_vendor(0xF2, 0x0010).unwrap().starts_with("Adaptive-Sync"));
+        assert_eq!(describe_known(VCP_ADAPTIVE_SYNC, 1).unwrap(), "On");
+        assert_eq!(describe_known(VCP_BLACK_EQUALIZER, 0x00FD).unwrap(), "not available now");
         assert_eq!(describe_vendor(0xE0, 0x0000), None);
     }
 }
