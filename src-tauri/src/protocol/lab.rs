@@ -213,7 +213,9 @@ pub fn describe_known(code: u8, raw: u16) -> Option<String> {
 fn vendor_hint(code: u8) -> Option<&'static str> {
     match code {
         0xE4 => Some("PC/AV mode on other Odyssey models; unconfirmed here"),
-        0xEF | 0xF1 => Some("sent by Samsung Display Manager"),
+        0xEE => Some("aim point nudge: write 4 to begin, 0-3 to move, 5 to end"),
+        0xEF => Some("aim point position: one axis per read, bit 13 = y"),
+        0xF1 => Some("sent by Samsung Display Manager"),
         0xFE => Some("has differed between layouts"),
         _ => None,
     }
@@ -289,8 +291,8 @@ mod tests {
 
     #[test]
     fn vendor_codes_get_the_unavailable_marker_and_hints() {
-        assert_eq!(describe_vendor(0xEE, 0x00FD).unwrap(), "not available now");
-        assert!(describe_vendor(0xEF, 0x00FD).unwrap().contains("Samsung Display Manager"));
+        assert_eq!(describe_vendor(0xE9, 0x00FD).unwrap(), "not available now");
+        assert!(describe_vendor(0xF1, 0x00FD).unwrap().contains("Samsung Display Manager"));
         assert_eq!(describe_known(VCP_ADAPTIVE_SYNC, 1).unwrap(), "On");
         assert_eq!(describe_known(VCP_BLACK_EQUALIZER, 0x00FD).unwrap(), "not available now");
         assert_eq!(describe_vendor(0xE0, 0x0000), None);

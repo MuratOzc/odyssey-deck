@@ -246,10 +246,23 @@ A read-only scan of `E0`-`FF` found these answering besides E2, E3 and E8: `E0`,
 `FD`, `FE` (some only intermittently). `F8`-`FA` are the rear lighting (below); the others'
 meanings are unknown. What's been seen:
 
+- `F3` is response time. It is **write-only** (a read gets no answer), which is why watching
+  the readable codes never found it: `00`, `01`, `02` are what Samsung Display Manager sends for
+  its three response-time values. Which is Standard, Faster and Extreme has not been checked
+  against the menu; the app assumes that order. The menu greys response time out while
+  Adaptive-Sync is on.
+- `EF` is the Virtual Aim Point's position, one axis per message: bit 13 clear carries x, bit 13
+  set carries y, and successive reads alternate between the two (`0x04EA`, `0x2155` = x 1258,
+  y 341). The monitor clamps x to 852-1664 and y to 239-443, found by writing `0x0000` /
+  `0x2000` and `0x1FFF` / `0x3FFF` and reading back. Which way each axis runs on screen has not
+  been checked.
+- `EE` nudges the aim point: Samsung Display Manager writes `04` to begin, `00`-`03` for the
+  four directions and `05` to end. Reading it returns a repeating set of four words instead.
 - `ED` is Virtual Aim Point, read and write: `00` off, `01` blue, `02` red, `03` yellow, `04`-`06`
   the same three colours large, and `07` is presumably the menu's "reset position" (the reported
   maximum is 7; not sent). Its position on screen wasn't found.
-- `ED`, `EE` and `EF` read `0x00FD` while PBP/PiP is on. While off,
+- `ED`, `EE` and `EF` read `0x00FD` while PBP/PiP is on. Before the aim point had ever been
+  moved,
   `EE` steps through the same four words on successive reads (`0x466A`, `0x61AB`, `0x0BC6`,
   `0x2362`, maximum 3) and `EF` alternates between `0x0000` and `0x2000`. The words never
   changed with any setting, so `EE` looks like a small fixed data block read out a word at a
@@ -343,6 +356,21 @@ confirmed here (read and write, firmware 1009.2):
 `F9` and `FA` read `0xFD` when they don't apply (lighting off, an effect without colour, or
 CoreSync). While CoreSync is on, all three are read-only; it can only be turned off in the menu.
 
+## How the write-only codes were found
+
+Samsung Display Manager (Microsoft Store, version 1.4.0) talks to the monitor through
+`dxva2.dll`. Its main library is packed and its setting functions are virtualised, so they
+can't be read from disk or from memory, but they are exported by name
+(`sdm::GameModel::SetResponseTime`, `MoveVirtualAimPoint`, `SetVirtualAimPointPosition`, ...).
+Hooking `SetVCPFeature` and `GetVCPFeatureAndVCPFeatureReply` in the running process with
+Frida and then calling those exports directly shows what each one sends, without touching the
+program's window. Its exports cover response time, Adaptive-Sync, Black Equalizer, the aim
+point, lighting, picture mode, brightness, contrast, sharpness, Eye Saver, colour tone and
+white balance; there is nothing for gamma, Local Dimming or Contrast Enhancer.
+
+It also polls `EB`, which it uses as a selector: its firmware-version routine writes
+`EB` = `0xC3`, reads `E0`-`E4`, then writes `EB` = `0xA2` to clean up.
+
 ## Things to know before testing
 
 - **Mode switches can black out the screen**, even from the monitor's own menu with no DDC traffic
@@ -366,9 +394,8 @@ CoreSync). While CoreSync is on, all three are read-only; it can only be turned 
 - Where PC/AV mode, Auto Source Switch+, the Off Timer's on/off switch and the Eco Timer live.
   None moved on the 25 vendor and low-numbered codes watched during that pass (`E4` did not
   follow PC/AV here); the remaining standard codes were not watched for these four.
-- Where response time and gamma live. Each was changed in the menu while every code that
-  answers was being watched, and none moved, so they are not readable over DDC/CI. A write-only
-  code can't be ruled out.
+- Where gamma lives. It moved no readable code, and Samsung Display Manager has no function
+  for it. The same goes for Local Dimming, Contrast Enhancer and HDR Tone Mapping.
 - Timing on Linux (`ddcutil`) and macOS (`betterdisplaycli`).
 - The off-state readback for layouts 5 and 6 (`0x390A`, `0x390C` expected but not seen).
 

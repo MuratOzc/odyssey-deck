@@ -649,6 +649,39 @@ pub async fn set_screen_size_cmd(app: AppHandle, value: u8) -> Result<AppSnapsho
 }
 
 #[tauri::command]
+pub async fn set_aim_position_cmd(app: AppHandle, x: u16, y: u16) -> Result<AppSnapshot, String> {
+    let state = app.state::<AppState>();
+    let position = AimPosition {
+        x: x.clamp(AIM_X_RANGE.0, AIM_X_RANGE.1),
+        y: y.clamp(AIM_Y_RANGE.0, AIM_Y_RANGE.1),
+    };
+    let ok = {
+        let mut ctrl = state.controller.lock().await;
+        ctrl.set_aim_position(position)
+    };
+    if !ok {
+        return Err("The monitor didn't accept the aim point position.".into());
+    }
+    if let Some(ex) = state.extras.lock().await.as_mut() {
+        ex.aim_position = Some(position);
+    }
+    let snap = build_snapshot(&state).await;
+    let _ = app.emit("state-updated", &snap);
+    Ok(snap)
+}
+
+#[tauri::command]
+pub async fn set_response_time_cmd(app: AppHandle, value: u8) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let mut ctrl = state.controller.lock().await;
+    if ctrl.set_response_time(value) {
+        Ok(())
+    } else {
+        Err("The monitor didn't accept the response time change.".into())
+    }
+}
+
+#[tauri::command]
 pub async fn set_eye_saver_cmd(app: AppHandle, level: u8) -> Result<AppSnapshot, String> {
     let state = app.state::<AppState>();
     let level = level.min(MAX_EYE_SAVER);

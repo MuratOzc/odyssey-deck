@@ -78,6 +78,9 @@ export const AIM_POINTS = [
   "Yellow L",
 ] as const;
 export const AIM_POINT_RESET_POSITION = 7;
+export const AIM_X_RANGE = [852, 1664] as const;
+export const AIM_Y_RANGE = [239, 443] as const;
+export const RESPONSE_TIMES = ["Standard", "Faster", "Extreme"] as const;
 
 export const SCREEN_SIZES = [
   "Auto",
@@ -100,6 +103,7 @@ export interface MonitorExtras {
   pictureMode: number | null;
   colourTone: number | null;
   aimPoint: number | null;
+  aimPosition: { x: number; y: number } | null;
   screenSize: number | null;
   blackEqualizer: number | null;
   eyeSaver: number | null;

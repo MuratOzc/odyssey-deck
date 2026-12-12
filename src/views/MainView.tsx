@@ -12,6 +12,7 @@ import {
   Crosshair,
   Eye,
   Focus,
+  Gauge,
   Image as ImageIcon,
   Minus,
   Moon,
@@ -30,6 +31,9 @@ import {
   isThreeWayLayout,
   AIM_POINTS,
   AIM_POINT_RESET_POSITION,
+  AIM_X_RANGE,
+  AIM_Y_RANGE,
+  RESPONSE_TIMES,
   COLOUR_TONES,
   SCREEN_SIZES,
   PICTURE_MODES,
@@ -78,6 +82,9 @@ interface MainViewProps {
   onBlackEqualizer: (value: number) => Promise<void>;
   onEyeSaver: (level: number) => void;
   onAimPoint: (value: number) => void;
+  onAimPosition: (x: number, y: number) => void;
+  responseTime: number | null;
+  onResponseTime: (value: number) => void;
   onScreenSize: (value: number) => void;
   onColourTone: (tone: number) => void;
   onAdaptiveSync: (on: boolean) => void;
@@ -116,6 +123,9 @@ export function MainView({
   onBlackEqualizer,
   onEyeSaver,
   onAimPoint,
+  onAimPosition,
+  responseTime,
+  onResponseTime,
   onScreenSize,
   onColourTone,
   onAdaptiveSync,
@@ -687,6 +697,47 @@ export function MainView({
             </div>
           )}
 
+          <div
+            style={{
+              background: "var(--surface-elevated)",
+              borderColor: "var(--border-subtle)",
+              color: "var(--text-primary)",
+            }}
+            className="h-11 rounded-full border flex items-center gap-2.5 px-4 text-[13px] font-semibold"
+          >
+            <Gauge className="w-[17px] h-[17px]" />
+            <span>Response Time</span>
+            <div className="ml-auto flex gap-1.5">
+              {RESPONSE_TIMES.map((name, index) => {
+                const active = responseTime === index;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    disabled={busy || extras?.adaptiveSync === true}
+                    title={
+                      extras?.adaptiveSync
+                        ? "Turn Adaptive-Sync off to change response time"
+                        : undefined
+                    }
+                    onClick={() => onResponseTime(index)}
+                    style={{
+                      background: active
+                        ? "var(--inv-bg)"
+                        : "var(--surface-control)",
+                      color: active
+                        ? "var(--inv-text)"
+                        : "var(--text-secondary)",
+                    }}
+                    className="px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {extras?.aimPoint != null && (
             <div
               style={{
@@ -736,6 +787,44 @@ export function MainView({
                   );
                 })}
               </div>
+              {extras.aimPoint !== 0 && extras.aimPosition && (
+                <div
+                  role="button"
+                  aria-label="Aim point position"
+                  onClick={(e) => {
+                    if (busy) return;
+                    const r = e.currentTarget.getBoundingClientRect();
+                    const fx = (e.clientX - r.left) / r.width;
+                    const fy = (e.clientY - r.top) / r.height;
+                    onAimPosition(
+                      Math.round(AIM_X_RANGE[0] + fx * (AIM_X_RANGE[1] - AIM_X_RANGE[0])),
+                      Math.round(AIM_Y_RANGE[0] + fy * (AIM_Y_RANGE[1] - AIM_Y_RANGE[0]))
+                    );
+                  }}
+                  style={{
+                    background: "var(--surface-control)",
+                    aspectRatio: "4 / 1",
+                  }}
+                  className="relative w-full rounded-lg cursor-crosshair"
+                >
+                  <span
+                    style={{
+                      left: `${
+                        ((extras.aimPosition.x - AIM_X_RANGE[0]) /
+                          (AIM_X_RANGE[1] - AIM_X_RANGE[0])) *
+                        100
+                      }%`,
+                      top: `${
+                        ((extras.aimPosition.y - AIM_Y_RANGE[0]) /
+                          (AIM_Y_RANGE[1] - AIM_Y_RANGE[0])) *
+                        100
+                      }%`,
+                      background: "var(--accent-warm)",
+                    }}
+                    className="absolute w-2.5 h-2.5 rounded-full -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                  />
+                </div>
+              )}
             </div>
           )}
 

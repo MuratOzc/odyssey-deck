@@ -191,6 +191,7 @@ impl MonitorController {
             eye_saver: None,
             adaptive_sync: None,
             aim_point: None,
+            aim_position: None,
             screen_size: None,
             lighting: None,
         }
@@ -224,6 +225,17 @@ impl MonitorController {
             && self
                 .transport
                 .write_vcp(VCP_LAYOUT, E2_PIP_POSITION_BASE + position as u16)
+    }
+
+    pub fn set_aim_position(&mut self, position: AimPosition) -> bool {
+        let x = position.x.clamp(AIM_X_RANGE.0, AIM_X_RANGE.1);
+        let y = position.y.clamp(AIM_Y_RANGE.0, AIM_Y_RANGE.1);
+        self.transport.write_vcp(VCP_AIM_POSITION, x)
+            && self.transport.write_vcp(VCP_AIM_POSITION, AIM_Y_FLAG | y)
+    }
+
+    pub fn set_response_time(&mut self, value: u8) -> bool {
+        value <= MAX_RESPONSE_TIME && self.transport.write_vcp(VCP_RESPONSE_TIME, value as u16)
     }
 
     pub fn set_muted(&mut self, muted: bool) -> bool {
