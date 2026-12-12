@@ -410,6 +410,41 @@ pub async fn set_audio_source_cmd(app: AppHandle, audio_pane: u8) -> Result<AppS
 }
 
 #[tauri::command]
+pub async fn set_pip_inset_cmd(
+    app: AppHandle,
+    size: Option<u8>,
+    position: Option<u8>,
+) -> Result<AppSnapshot, String> {
+    let state = app.state::<AppState>();
+    *state.last_error.lock().await = None;
+    set_busy(&app, Some("Moving the PiP inset…")).await;
+
+    let ok = {
+        let mut ctrl = state.controller.lock().await;
+        let mut ok = true;
+        if let Some(size) = size {
+            ok &= ctrl.set_pip_size(size);
+            tokio::time::sleep(Duration::from_millis(1_200)).await;
+        }
+        if let Some(position) = position {
+            ok &= ctrl.set_pip_position(position);
+            tokio::time::sleep(Duration::from_millis(1_200)).await;
+        }
+        ok
+    };
+
+    if !ok {
+        let err = "The monitor didn't accept the PiP inset change.".to_string();
+        *state.last_error.lock().await = Some(err.clone());
+        set_busy(&app, None).await;
+        emit_snapshot(&app).await;
+        return Err(err);
+    }
+
+    Ok(refresh_internal(&app, false).await)
+}
+
+#[tauri::command]
 pub async fn apply_preset_cmd(app: AppHandle, preset_id: String) -> Result<AppSnapshot, String> {
     apply_preset_by_id_internal(&app, &preset_id).await
 }

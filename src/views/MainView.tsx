@@ -63,6 +63,7 @@ interface MainViewProps {
   onBrightness: (value: number) => Promise<void>;
   onContrast: (value: number) => Promise<void>;
   onSwapPanes: () => void;
+  onPipInset: (change: { size?: number; position?: number }) => void;
   onVolume: (value: number) => Promise<void>;
   onSharpness: (value: number) => Promise<void>;
   onColourGain: (
@@ -100,6 +101,7 @@ export function MainView({
   onBrightness,
   onContrast,
   onSwapPanes,
+  onPipInset,
   onVolume,
   onSharpness,
   onColourGain,
@@ -386,6 +388,66 @@ export function MainView({
                   : "Swap Panes"}
               </span>
             </button>
+          )}
+          {status && status.layout === "PIP" && (
+            <div
+              style={{
+                background: "var(--surface-elevated)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="mt-2.5 rounded-2xl border px-4 py-3 flex items-center gap-3 text-[13px] font-semibold"
+            >
+              <span>Inset</span>
+              <div className="flex gap-1.5">
+                {["Small", "Large", "Size 3"].map((name, index) => {
+                  const active = ((status.pipBits >> 4) & 0x03) === index;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onPipInset({ size: index })}
+                      style={{
+                        background: active
+                          ? "var(--inv-bg)"
+                          : "var(--surface-control)",
+                        color: active
+                          ? "var(--inv-text)"
+                          : "var(--text-secondary)",
+                      }}
+                      className="px-3 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
+                    >
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="ml-auto grid grid-cols-2 gap-1">
+                {["Top left", "Top right", "Bottom left", "Bottom right"].map(
+                  (name, index) => {
+                    const active = ((status.pipBits >> 6) & 0x03) === index;
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        title={name}
+                        aria-label={name}
+                        aria-pressed={active}
+                        disabled={busy}
+                        onClick={() => onPipInset({ position: index })}
+                        style={{
+                          background: active
+                            ? "var(--inv-bg)"
+                            : "var(--surface-control)",
+                        }}
+                        className="w-7 h-4 rounded-[4px] cursor-pointer disabled:opacity-45"
+                      />
+                    );
+                  }
+                )}
+              </div>
+            </div>
           )}
         </section>
 

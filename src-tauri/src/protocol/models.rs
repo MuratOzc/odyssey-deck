@@ -364,6 +364,10 @@ pub const VCP_LIGHTING_EFFECT: u8 = 0xF9;
 pub const VCP_LIGHTING_COLOUR: u8 = 0xFA;
 
 pub const E3_SWAP_PANES: u16 = 0x1000;
+pub const E2_PIP_SIZE_BASE: u16 = 0x11;
+pub const E2_PIP_POSITION_BASE: u16 = 0x14;
+pub const MAX_PIP_SIZE: u8 = 2;
+pub const MAX_PIP_POSITION: u8 = 3;
 pub const MAX_BRIGHTNESS: u8 = 50;
 pub const MAX_CONTRAST: u8 = 50;
 pub const MAX_VOLUME: u8 = 100;

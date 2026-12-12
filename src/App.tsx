@@ -178,6 +178,10 @@ export function App() {
       .catch(() => {});
   };
 
+  const handlePipInset = (change: { size?: number; position?: number }) => {
+    void api.setPipInset(change).then(setSnapshot).catch(() => {});
+  };
+
   const handleSwapPanes = () => {
     void api.swapPanes().then(setSnapshot).catch(() => {});
   };
@@ -315,6 +319,7 @@ export function App() {
       onBrightness={handleBrightness}
       onContrast={handleContrast}
       onSwapPanes={handleSwapPanes}
+      onPipInset={handlePipInset}
       onVolume={handleVolume}
       onSharpness={handleSharpness}
       onColourGain={handleColourGain}

@@ -141,13 +141,10 @@ pub fn describe_known(code: u8, raw: u16) -> Option<String> {
                 } else {
                     format!("Off · remembers {}", layout)
                 };
-                let size = if raw & 0x10 != 0 { "large" } else { "small" };
+                let size = ["small", "large", "size 3", "unknown size"][((raw >> 4) & 0x03) as usize];
                 let corner = ["top left", "top right", "bottom left", "bottom right"]
                     [((raw >> 6) & 0x03) as usize];
                 text.push_str(&format!(" · PiP inset {}, {}", size, corner));
-                if raw & 0x20 != 0 {
-                    text.push_str(" · bit 5 set");
-                }
                 text
             }
         },

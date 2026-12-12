@@ -26,6 +26,11 @@ export const api = {
   setLayout: (layout: Layout) => invoke<AppSnapshot>("set_layout_cmd", { layout }),
   setPaneSource: (channel: PaneChannel, source: SourceCode) =>
     invoke<AppSnapshot>("set_pane_source_cmd", { channel, source }),
+  setPipInset: (change: { size?: number; position?: number }) =>
+    invoke<AppSnapshot>("set_pip_inset_cmd", {
+      size: change.size ?? null,
+      position: change.position ?? null,
+    }),
   swapPanes: () => invoke<AppSnapshot>("swap_panes_cmd"),
   setMainSource: (source: SourceCode) =>
     invoke<AppSnapshot>("set_main_source_cmd", { source }),

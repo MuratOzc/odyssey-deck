@@ -213,6 +213,17 @@ impl MonitorController {
         )
     }
 
+    pub fn set_pip_size(&mut self, size: u8) -> bool {
+        size <= MAX_PIP_SIZE && self.transport.write_vcp(VCP_LAYOUT, E2_PIP_SIZE_BASE + size as u16)
+    }
+
+    pub fn set_pip_position(&mut self, position: u8) -> bool {
+        position <= MAX_PIP_POSITION
+            && self
+                .transport
+                .write_vcp(VCP_LAYOUT, E2_PIP_POSITION_BASE + position as u16)
+    }
+
     pub fn set_muted(&mut self, muted: bool) -> bool {
         self.transport
             .write_vcp(VCP_MUTE, if muted { MUTE_ON } else { MUTE_OFF_WRITE })
@@ -370,6 +381,31 @@ mod live_tests {
                         if first {
                             println!("P watch baseline of {} codes taken", last.len());
                             first = false;
+                        }
+                    }
+                }
+                "sweep" => {
+                    let code = hex8(parts[1]);
+                    let from = u16::from_str_radix(parts[2], 16).expect("from");
+                    let to = u16::from_str_radix(parts[3], 16).expect("to");
+                    let wait: u64 = parts[4].parse().expect("ms");
+                    'outer: for value in from..=to {
+                        let ok = ctrl.transport.write_vcp(code, value);
+                        tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
+                        let mut read = None;
+                        for _ in 0..4 {
+                            read = ctrl.transport.read_vcp(code);
+                            if read.is_some() {
+                                break;
+                            }
+                            tokio::time::sleep(std::time::Duration::from_millis(2_000)).await;
+                        }
+                        match read {
+                            Some(v) => println!("P sweep {:02X} <- 0x{:04X} ({}) reads 0x{:04X}", code, value, ok, v),
+                            None => {
+                                println!("P sweep {:02X} <- 0x{:04X} ({}) NO ANSWER, stopping", code, value, ok);
+                                break 'outer;
+                            }
                         }
                     }
                 }
