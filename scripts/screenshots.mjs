@@ -91,9 +91,9 @@ const presets = [
     paneSources: { PANE1: "DP" },
     audioSource: null,
     brightness: 50,
-    lighting: { on: true, effect: "COMET", colour: 2 },
+    lighting: { on: true, effect: "COMET", colour: 3 },
     hotkey: "Ctrl+Alt+2",
-    settings: {},
+    settings: { pictureMode: 6, contrast: 42, sharpness: 12, adaptiveSync: true, blackEqualizer: 7, aimPoint: 2 },
     accent: "#e6a96c",
   },
   {
@@ -123,6 +123,15 @@ const presets = [
 ];
 
 const STATES = {
+  single: {
+    layout: "OFF",
+    layoutStatusRaw: 0x3902,
+    pipBits: 0,
+    paneSources: { PANE1: "DP" },
+    audioSource: 0,
+    mainInputSource: 0x0f,
+    rememberedLayout: "PBP2_LARGE_LEFT",
+  },
   twoWay: {
     layout: "PBP2_LARGE_LEFT",
     layoutStatusRaw: 0x3903,
@@ -147,8 +156,18 @@ function demo(real, { theme, state, lighting, brightness }) {
   return {
     ...real,
     status: STATES[state],
-    extras: { brightness, contrast: 38, volume: 24, muted: false, pictureMode: 8, colourTone: 1, aimPoint: 0, screenSize: 1, blackEqualizer: 5, eyeSaver: 0, adaptiveSync: true, sharpness: 10, redGain: 50, greenGain: 50, blueGain: 50, lighting },
-    config: { ...real.config, theme, presets, inputAliases: aliases },
+    extras: { brightness, contrast: 38, volume: 24, muted: false, pictureMode: state === "single" ? 8 : null, colourTone: 1, aimPoint: 0, screenSize: 1, blackEqualizer: 5, eyeSaver: 0, adaptiveSync: true, sharpness: 10, redGain: 50, greenGain: 50, blueGain: 50, lighting },
+    transport: { kind: "DXVA2", detail: "Demo", hardwareId: "SAM73CF", confirmsWrites: true },
+    config: {
+      presets,
+      inputAliases: aliases,
+      enableSafetyCountdown: true,
+      closeToTray: true,
+      theme,
+      ddcutilPath: "ddcutil",
+      betterdisplaycliPath: "betterdisplaycli",
+      checkUpdates: false,
+    },
     lastError: null,
     busy: false,
     busyStep: null,
@@ -164,17 +183,19 @@ for (let i = 0; i < 90; i++) {
   if (!real.busy) break;
   await sleep(1000);
 }
-console.log("live snapshot:", JSON.stringify({ status: real.status, extras: real.extras, transport: real.transport }));
 
 const emit = (c, snap) =>
   c.eval(
     `window.__TAURI_INTERNALS__.invoke('plugin:event|emit', { event: 'state-updated', payload: ${JSON.stringify(snap)} })`
   );
 
+const showsDemo = (c) => c.eval(`document.body.innerText.includes("Gaming PC")`);
+
 async function shot(c, name, width, height) {
   await c.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
   await c.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
   await sleep(700);
+  if (!(await showsDemo(c))) throw new Error(`${name}: live data on screen, not the demo state`);
   const { data } = await c.send("Page.captureScreenshot", { format: "png" }, 30000);
   writeFileSync(join(OUT, name), Buffer.from(data, "base64"));
   console.log("wrote", name, width, height);
@@ -188,37 +209,40 @@ const fitHeight = async (c) => {
   return fitHeightRaw(c);
 };
 const fitHeightRaw = (c) =>
-  c.eval(`(() => { const el = document.querySelector('main'); return Math.ceil(el.scrollHeight + 50); })()`);
+  c.eval(`(() => { const el = document.querySelector('main'); return Math.ceil(el.scrollHeight + 64); })()`);
 
-const amber = { source: "MANUAL", effect: "STATIC", colour: 2 };
+const amber = { source: "MANUAL", effect: "STATIC", colour: 3 };
 const dark = demo(real, { theme: "dark", state: "twoWay", lighting: amber, brightness: 18 });
+const single = demo(real, { theme: "dark", state: "single", lighting: amber, brightness: 32 });
 const light = demo(real, { theme: "light", state: "threeWay", lighting: { source: "MANUAL", effect: "AURORA", colour: null }, brightness: 30 });
 
+const TAB_KEY = "odyssey-deck.tab";
+const savedTab = await m.eval(`localStorage.getItem(${JSON.stringify(TAB_KEY)})`);
+const tab = async (label) => {
+  await click(m, `[...document.querySelectorAll('[role=tab]')].find(b => b.textContent === ${JSON.stringify(label)})`);
+  await sleep(300);
+};
+const mainShot = async (name, snap, label) => {
+  if (!want(name)) return;
+  await emit(m, snap);
+  await sleep(400);
+  await tab(label);
+  await shot(m, `${name}.png`, 680, Math.max(740, await fitHeight(m)));
+};
+
 try {
-  if (want("main-dark")) {
-    await emit(m, dark);
-    await sleep(500);
-    await shot(m, "main-dark.png", 680, await fitHeight(m));
-  }
-  if (want("lighting")) {
-    await emit(m, dark);
-    await sleep(300);
-    console.log("expand lighting:", await click(m, `document.querySelector('svg.lucide-chevron-down')?.closest('button')`));
-    await sleep(400);
-    await shot(m, "lighting-dark.png", 680, await fitHeight(m));
-    await click(m, `document.querySelector('svg.lucide-chevron-down')?.closest('button')`);
-  }
-  if (want("main-light")) {
-    await emit(m, light);
-    await sleep(500);
-    await shot(m, "main-light.png", 680, await fitHeight(m));
-  }
+  await mainShot("main-dark", dark, "Presets");
+  await mainShot("picture-dark", single, "Picture");
+  await mainShot("game-dark", single, "Game");
+  await mainShot("lighting-dark", single, "Sound & Lighting");
+  await mainShot("main-light", light, "Picture");
   if (want("preset")) {
-    await emit(m, dark);
+    await emit(m, single);
     await sleep(300);
-    console.log("edit preset:", await click(m, `document.querySelector('button[title="Edit preset"]')`));
+    await tab("Presets");
+    console.log("edit preset:", await click(m, `document.querySelectorAll('button[title="Edit preset"]')[1]`));
     await sleep(500);
-    await shot(m, "preset-editor-dark.png", 680, 1010);
+    await shot(m, "preset-editor-dark.png", 680, 1120);
     await m.eval(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
   }
   if (want("settings")) {
@@ -236,15 +260,22 @@ try {
     const f = await connect(flyout);
     await emit(f, dark);
     await sleep(500);
-    await shot(f, "flyout-dark.png", 356, 496);
+    await shot(f, "flyout-dark.png", 356, 540);
     await emit(f, light);
     await sleep(500);
-    await shot(f, "flyout-light.png", 356, 496);
+    await shot(f, "flyout-light.png", 356, 540);
     await f.send("Emulation.clearDeviceMetricsOverride");
     f.close();
   }
 } finally {
   await m.send("Emulation.clearDeviceMetricsOverride").catch(() => {});
+  await m
+    .eval(
+      savedTab === null
+        ? `localStorage.removeItem(${JSON.stringify(TAB_KEY)})`
+        : `localStorage.setItem(${JSON.stringify(TAB_KEY)}, ${JSON.stringify(savedTab)})`
+    )
+    .catch(() => {});
   await m.send("Page.reload").catch(() => {});
   m.close();
 }
