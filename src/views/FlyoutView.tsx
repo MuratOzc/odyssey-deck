@@ -1,4 +1,11 @@
-import { ArrowUpRight, Check, Loader2, RefreshCw, Sun } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Contrast,
+  Loader2,
+  RefreshCw,
+  Sun,
+} from "lucide-react";
 import {
   presetMatchesStatus,
   type AppSnapshot,
@@ -24,6 +31,7 @@ interface FlyoutViewProps {
   onSelectAudio: (audioIndex: number) => void;
   onApplyPreset: (id: string) => void;
   onBrightness: (value: number) => Promise<void>;
+  onContrast: (value: number) => Promise<void>;
   onToggleLighting: (on: boolean) => void;
   onKeepSafety: () => void;
   onRevertSafety: () => void;
@@ -48,6 +56,7 @@ export function FlyoutView({
   onSelectAudio,
   onApplyPreset,
   onBrightness,
+  onContrast,
   onToggleLighting,
   onKeepSafety,
   onRevertSafety,
@@ -219,12 +228,23 @@ export function FlyoutView({
           <div className="mt-auto space-y-2.5 pt-1">
             <LevelCapsule
               label="Brightness"
+              name="Brightness"
               icon={<Sun className="w-4 h-4" />}
               value={extras?.brightness ?? null}
               max={50}
               disabled={busy}
               compact
               onChange={onBrightness}
+            />
+            <LevelCapsule
+              label="Contrast"
+              name="Contrast"
+              icon={<Contrast className="w-4 h-4" />}
+              value={extras?.contrast ?? null}
+              max={50}
+              disabled={busy}
+              compact
+              onChange={onContrast}
             />
             <LightingCapsule
               lighting={extras?.lighting ?? null}

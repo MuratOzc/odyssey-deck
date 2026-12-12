@@ -31,7 +31,7 @@
         "title": "Odyssey Deck Quick Control",
         "url": "index.html?mode=flyout",
         "width": 356,
-        "height": 496,
+        "height": 540,
         "resizable": false,
         "decorations": false,
         "transparent": true,

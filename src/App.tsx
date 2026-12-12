@@ -308,6 +308,7 @@ export function App() {
         onSelectAudio={handleSelectAudio}
         onApplyPreset={handleApplyPreset}
         onBrightness={handleBrightness}
+        onContrast={handleContrast}
         onToggleLighting={handleToggleLighting}
         onKeepSafety={keepSafety}
         onRevertSafety={handleRevertSafety}
