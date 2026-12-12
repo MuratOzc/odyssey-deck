@@ -494,6 +494,20 @@ export function MainView({
             </div>
           )}
 
+          {extras && extras.pictureMode == null && status?.layout !== "OFF" && (
+            <div
+              style={{
+                background: "var(--surface-elevated)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-muted)",
+              }}
+              className="h-11 rounded-full border flex items-center gap-2.5 px-4 text-[13px] font-medium opacity-70"
+            >
+              <ImageIcon className="w-[17px] h-[17px]" />
+              <span>Picture Mode is locked by the monitor in split and PiP layouts</span>
+            </div>
+          )}
+
           {extras?.pictureMode != null && (
             <div
               style={{
