@@ -45,6 +45,7 @@ export function MonitorCanvas({
   const layout: Layout = status?.layout ?? "OFF";
   const meta = LAYOUT_META[layout];
   const isPip = layout === "PIP";
+  const pipBits = status?.pipBits ?? 0;
   const isOff = layout === "OFF";
   const threeWay = isThreeWayLayout(layout);
 
@@ -338,8 +339,16 @@ export function MonitorCanvas({
               <div className="relative w-full h-full">
                 {renderPane(meta.panes[0])}
                 <div
-                  className={`absolute right-2 top-2 z-20 shadow-2xl ${
-                    compact ? "w-[44%] h-[60%]" : "w-[36%] h-[58%]"
+                  className={`absolute z-20 shadow-2xl ${
+                    pipBits & 0x40 ? "right-2" : "left-2"
+                  } ${pipBits & 0x80 ? "bottom-2" : "top-2"} ${
+                    pipBits & 0x10
+                      ? compact
+                        ? "w-[44%] h-[60%]"
+                        : "w-[36%] h-[58%]"
+                      : compact
+                      ? "w-[32%] h-[46%]"
+                      : "w-[26%] h-[44%]"
                   }`}
                 >
                   {renderPane(meta.panes[1], true)}

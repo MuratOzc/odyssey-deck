@@ -35,7 +35,7 @@ pub fn decode_e2(e2: u16) -> Option<E2Status> {
     Some(E2Status {
         on: (e2 & 0x01) != 0,
         layout_index: ((e2 >> 1) & 0x07) as u8,
-        pip_bits: (e2 & 0x70) as u8,
+        pip_bits: (e2 & 0xF0) as u8,
     })
 }
 
