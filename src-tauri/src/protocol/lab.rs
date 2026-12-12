@@ -141,7 +141,7 @@ pub fn describe_known(code: u8, raw: u16) -> Option<String> {
                 } else {
                     format!("Off · remembers {}", layout)
                 };
-                let size = ["small", "large", "size 3", "unknown size"][((raw >> 4) & 0x03) as usize];
+                let size = ["small (1280x720)", "large (1920x1080)", "720x480 (not in the menu)", "unknown size"][((raw >> 4) & 0x03) as usize];
                 let corner = ["top left", "top right", "bottom left", "bottom right"]
                     [((raw >> 6) & 0x03) as usize];
                 text.push_str(&format!(" · PiP inset {}, {}", size, corner));
@@ -227,15 +227,15 @@ mod tests {
     fn describes_layout_on_off_and_pip_bits() {
         assert_eq!(
             describe_known(VCP_LAYOUT, 0x3901).unwrap(),
-            format!("On · {} · PiP inset small, top left", Layout::Pbp2_50_50.label())
+            format!("On · {} · PiP inset small (1280x720), top left", Layout::Pbp2_50_50.label())
         );
         assert_eq!(
             describe_known(VCP_LAYOUT, 0x390E).unwrap(),
-            format!("Off · remembers {} · PiP inset small, top left", Layout::Pip.label())
+            format!("Off · remembers {} · PiP inset small (1280x720), top left", Layout::Pip.label())
         );
         assert!(describe_known(VCP_LAYOUT, 0x39D3)
             .unwrap()
-            .ends_with("PiP inset large, bottom right"));
+            .ends_with("PiP inset large (1920x1080), bottom right"));
         assert!(describe_known(VCP_LAYOUT, 0x0000)
             .unwrap()
             .starts_with("not a G95NC status"));

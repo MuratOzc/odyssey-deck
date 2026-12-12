@@ -49,7 +49,7 @@ to recognise the G95NC. The low byte is a set of bit fields:
 |---|---|---|
 | 0 | `0x01` | 1 = PBP/PiP on, 0 = off |
 | 1-3 | `0x0E` | Layout number (table below). Kept while off: it's the layout "on" will return to. |
-| 4-5 | `0x30` | PiP inset size: `0x00` small, `0x10` large, `0x20` a third size the menu doesn't offer (not yet looked at on screen). |
+| 4-5 | `0x30` | PiP inset size: `0x00` small (1280 × 720), `0x10` large (1920 × 1080), `0x20` a 720 × 480 inset the menu doesn't offer, with the wrong proportions. |
 | 6-7 | `0xC0` | PiP inset position: `0x00` top left, `0x40` top right, `0x80` bottom left, `0xC0` bottom right. |
 
 The PiP bits are present in **every** layout, not just PiP.
@@ -93,7 +93,7 @@ bus is busy, so treat it as "unknown, read again".
 | `08` | Large-2 / Small-1-3 |
 | `09` | Large-3 / Small-1-2 |
 | `10` | PiP |
-| `11` `12` `13` | PiP inset size: small, large, third size |
+| `11` `12` `13` | PiP inset size: small, large, 720 × 480 (off-menu, distorted; the app does not use it) |
 | `14` `15` `16` `17` | PiP inset position: top left, top right, bottom left, bottom right |
 
 These nine layouts are exactly the ones in the monitor's own menu.
@@ -350,8 +350,7 @@ CoreSync). While CoreSync is on, all three are read-only; it can only be turned 
 ## Still unknown
 
 - Whether `02` works while off with PiP remembered (it would save a mode switch).
-- What the third PiP inset size (`13`) looks like, and what the size and position writes do
-  outside PiP.
+- What the PiP size and position writes do outside PiP.
 - What E2 values `0A`-`0F` and `20`+ do.
 - Where response time lives (and gamma, which hasn't been looked for). Changing response time
   in the menu moved none of `0A`, `0C`, `0D`, `0F`, `14`, `23`,

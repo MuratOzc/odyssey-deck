@@ -343,7 +343,7 @@ export function MonitorCanvas({
                   className={`absolute z-20 shadow-2xl ${
                     pipBits & 0x40 ? "right-2" : "left-2"
                   } ${pipBits & 0x80 ? "bottom-2" : "top-2"} ${
-                    ["w-[16%] h-[32%]", "w-[23%] h-[46%]", "w-[30%] h-[60%]", "w-[23%] h-[46%]"][
+                    ["w-[16.7%] h-[33%]", "w-[25%] h-[50%]", "w-[9.4%] h-[22%]", "w-[16.7%] h-[33%]"][
                       (pipBits >> 4) & 0x03
                     ]
                   }`}

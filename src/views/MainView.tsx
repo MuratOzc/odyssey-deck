@@ -400,7 +400,7 @@ export function MainView({
             >
               <span>Inset</span>
               <div className="flex gap-1.5">
-                {["Small", "Large", "Size 3"].map((name, index) => {
+                {["Small", "Large"].map((name, index) => {
                   const active = ((status.pipBits >> 4) & 0x03) === index;
                   return (
                     <button
