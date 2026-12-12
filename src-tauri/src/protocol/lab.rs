@@ -10,6 +10,7 @@ pub const KNOWN_CODES: &[(u8, &str)] = &[
     (VCP_GREEN_GAIN, "Green gain"),
     (VCP_BLUE_GAIN, "Blue gain"),
     (VCP_EYE_SAVER, "Eye Saver"),
+    (VCP_COLOUR_TONE, "Colour tone"),
     (VCP_PICTURE_MODE, "Picture mode"),
     (VCP_BLACK_EQUALIZER, "Black Equalizer"),
     (VCP_ADAPTIVE_SYNC, "Adaptive-Sync"),
@@ -32,7 +33,6 @@ pub const STANDARD_CODES: &[(u8, &str)] = &[
     (0x0C, "Colour temperature request"),
     (0x0D, "Undecoded"),
     (0x0F, "Undecoded"),
-    (0x14, "Colour tone"),
     (0x23, "Undecoded"),
     (0x25, "Undecoded"),
     (0x2B, "Undecoded"),
@@ -53,8 +53,6 @@ pub const STANDARD_CODES: &[(u8, &str)] = &[
 
 pub fn describe_standard(code: u8, raw: u16) -> Option<String> {
     let text = match code {
-        0x14 if raw == 0xFD => "not available now".to_string(),
-        0x14 => "0-4; option names not recorded".to_string(),
         0xDC => match PICTURE_MODES.get(raw as usize) {
             Some(name) => format!("{} · mirrors 2D, ignores writes", name),
             None => "mirrors picture mode (2D)".to_string(),
@@ -102,6 +100,11 @@ pub fn describe_known(code: u8, raw: u16) -> Option<String> {
         VCP_CONTRAST => level(raw, MAX_CONTRAST),
         VCP_VOLUME => level(raw, MAX_VOLUME),
         VCP_SHARPNESS => level(raw, MAX_SHARPNESS),
+        VCP_COLOUR_TONE if low == NOT_APPLICABLE => "not available now".to_string(),
+        VCP_COLOUR_TONE => COLOUR_TONES
+            .get(raw as usize)
+            .map(|name| name.to_string())
+            .unwrap_or_else(|| "unknown tone".to_string()),
         VCP_BLACK_EQUALIZER if low == NOT_APPLICABLE => "not available now".to_string(),
         VCP_BLACK_EQUALIZER => format!("{} of {}", low, MAX_BLACK_EQUALIZER),
         VCP_EYE_SAVER => match low {

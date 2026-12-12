@@ -18,6 +18,7 @@ import {
   RefreshCw,
   Settings,
   Sun,
+  Thermometer,
   Trash2,
   Volume2,
   VolumeX,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import {
   isThreeWayLayout,
+  COLOUR_TONES,
   PICTURE_MODES,
   presetMatchesStatus,
   type AppConfig,
@@ -69,6 +71,7 @@ interface MainViewProps {
   onMute: (muted: boolean) => void;
   onBlackEqualizer: (value: number) => Promise<void>;
   onEyeSaver: (level: number) => void;
+  onColourTone: (tone: number) => void;
   onAdaptiveSync: (on: boolean) => void;
   onPictureMode: (mode: number) => void;
   levelsPending: boolean;
@@ -103,6 +106,7 @@ export function MainView({
   onMute,
   onBlackEqualizer,
   onEyeSaver,
+  onColourTone,
   onAdaptiveSync,
   onPictureMode,
   levelsPending,
@@ -551,6 +555,44 @@ export function MainView({
                           : "var(--text-secondary)",
                       }}
                       className="px-3 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
+                    >
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {extras?.colourTone != null && (
+            <div
+              style={{
+                background: "var(--surface-elevated)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="h-11 rounded-full border flex items-center gap-2.5 px-4 text-[13px] font-semibold"
+            >
+              <Thermometer className="w-[17px] h-[17px]" />
+              <span>Colour Tone</span>
+              <div className="ml-auto flex gap-1.5">
+                {COLOUR_TONES.map((name, index) => {
+                  const active = extras.colourTone === index;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onColourTone(index)}
+                      style={{
+                        background: active
+                          ? "var(--inv-bg)"
+                          : "var(--surface-control)",
+                        color: active
+                          ? "var(--inv-text)"
+                          : "var(--text-secondary)",
+                      }}
+                      className="px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
                     >
                       {name}
                     </button>

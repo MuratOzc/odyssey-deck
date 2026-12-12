@@ -273,6 +273,7 @@ pub struct MonitorExtras {
     pub volume: Option<u8>,
     pub muted: Option<bool>,
     pub picture_mode: Option<u8>,
+    pub colour_tone: Option<u8>,
     pub black_equalizer: Option<u8>,
     pub eye_saver: Option<u8>,
     pub adaptive_sync: Option<bool>,
@@ -291,6 +292,7 @@ impl MonitorExtras {
             volume: self.volume.or(previous.volume),
             muted: self.muted.or(previous.muted),
             picture_mode: self.picture_mode.or(previous.picture_mode),
+            colour_tone: self.colour_tone.or(previous.colour_tone),
             black_equalizer: self.black_equalizer.or(previous.black_equalizer),
             eye_saver: self.eye_saver.or(previous.eye_saver),
             adaptive_sync: self.adaptive_sync.or(previous.adaptive_sync),
@@ -347,6 +349,7 @@ pub const VCP_RED_GAIN: u8 = 0x16;
 pub const VCP_GREEN_GAIN: u8 = 0x18;
 pub const VCP_BLUE_GAIN: u8 = 0x1A;
 pub const VCP_EYE_SAVER: u8 = 0x0A;
+pub const VCP_COLOUR_TONE: u8 = 0x14;
 pub const VCP_PICTURE_MODE: u8 = 0x2D;
 pub const VCP_BLACK_EQUALIZER: u8 = 0x2F;
 pub const VCP_ADAPTIVE_SYNC: u8 = 0xF2;
@@ -376,6 +379,7 @@ pub const PICTURE_MODES: [&str; 10] = [
     "Original",
     "Custom",
 ];
+pub const COLOUR_TONES: [&str; 5] = ["Cool", "Standard", "Warm 1", "Warm 2", "Natural"];
 pub const MAX_BLACK_EQUALIZER: u8 = 10;
 pub const MAX_EYE_SAVER: u8 = 2;
 pub const MAX_SHARPNESS: u8 = 20;

@@ -275,7 +275,7 @@ standard codes it does list, with the ranges the monitor reports:
 |---|---|---|---|
 | `10` | Brightness | 0-50 | |
 | `12` | Contrast | 0-50 | |
-| `14` | Colour tone | 0-4 | the advertised `05`, `08`, `0B`, `0C` are not what it uses: the menu's colour tone options read and write as `00`-`04`. Option names not recorded. Reads `0xFD` while Eye Saver is on |
+| `14` | Colour tone | 0-4 | the advertised `05`, `08`, `0B`, `0C` are not what it uses: the menu's colour tone options read and write as `00`-`04`. The menu lists Cool, Standard, Warm 1, Warm 2, Natural; taking them as `00`-`04` in that order fits the readings (Standard was `01`) but each value has not been checked against its name. Reads `0xFD` while Eye Saver is on |
 | `16` `18` `1A` | Red, green, blue gain | 0-100 | all read 50 at defaults |
 | `2D` | Picture mode | 0-9 | not in the capabilities string. `00` Entertain, `01` Graphic, `02` Eco, `03` Game Standard, `04` RPG, `05` RTS, `06` FPS, `07` Sports, `08` Original, `09` Custom: the menu's order, measured by stepping through it. Brightness and other settings change with the mode |
 | `2F` | Black Equalizer | 0-10 | not in the capabilities string. Reads `0xFD` while Eye Saver is on |

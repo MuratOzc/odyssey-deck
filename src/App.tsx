@@ -232,6 +232,9 @@ export function App() {
       .finally(() => setLevelsPending(false));
   };
   const handleBlackEqualizer = levelHandler(api.setBlackEqualizer);
+  const handleColourTone = (tone: number) => {
+    void api.setColourTone(tone).then(setSnapshot).catch(() => {});
+  };
   const handleEyeSaver = (level: number) => {
     void api.setEyeSaver(level).then(setSnapshot).catch(() => {});
   };
@@ -318,6 +321,7 @@ export function App() {
       onMute={handleMute}
       onBlackEqualizer={handleBlackEqualizer}
       onEyeSaver={handleEyeSaver}
+      onColourTone={handleColourTone}
       onAdaptiveSync={handleAdaptiveSync}
       onPictureMode={handlePictureMode}
       levelsPending={levelsPending}

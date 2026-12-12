@@ -60,12 +60,21 @@ export const PICTURE_MODES = [
   "Custom",
 ] as const;
 
+export const COLOUR_TONES = [
+  "Cool",
+  "Standard",
+  "Warm 1",
+  "Warm 2",
+  "Natural",
+] as const;
+
 export interface MonitorExtras {
   brightness: number | null;
   contrast: number | null;
   volume: number | null;
   muted: boolean | null;
   pictureMode: number | null;
+  colourTone: number | null;
   blackEqualizer: number | null;
   eyeSaver: number | null;
   adaptiveSync: boolean | null;

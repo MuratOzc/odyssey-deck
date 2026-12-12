@@ -579,19 +579,31 @@ pub async fn set_black_equalizer_cmd(app: AppHandle, value: u8) -> Result<AppSna
 }
 
 #[tauri::command]
+pub async fn set_colour_tone_cmd(app: AppHandle, tone: u8) -> Result<AppSnapshot, String> {
+    if tone as usize >= COLOUR_TONES.len() {
+        return Err("Unknown colour tone.".into());
+    }
+    set_level_internal(&app, VCP_COLOUR_TONE, tone, "colour tone", |ex, v| {
+        ex.colour_tone = Some(v)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn set_eye_saver_cmd(app: AppHandle, level: u8) -> Result<AppSnapshot, String> {
     let state = app.state::<AppState>();
     let level = level.min(MAX_EYE_SAVER);
-    let black_equalizer = {
+    let (colour_tone, black_equalizer) = {
         let mut ctrl = state.controller.lock().await;
         if !ctrl.set_level(VCP_EYE_SAVER, level) {
             return Err("The monitor didn't accept the Eye Saver change.".into());
         }
         tokio::time::sleep(Duration::from_millis(500)).await;
-        ctrl.read_black_equalizer()
+        ctrl.read_eye_saver_dependents()
     };
     if let Some(ex) = state.extras.lock().await.as_mut() {
         ex.eye_saver = Some(level);
+        ex.colour_tone = colour_tone;
         ex.black_equalizer = black_equalizer;
     }
     let snap = build_snapshot(&state).await;

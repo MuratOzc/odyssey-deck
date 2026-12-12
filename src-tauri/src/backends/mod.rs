@@ -186,6 +186,7 @@ impl MonitorController {
             volume: None,
             muted: None,
             picture_mode: None,
+            colour_tone: read(VCP_COLOUR_TONE, COLOUR_TONES.len() as u8 - 1),
             black_equalizer: read(VCP_BLACK_EQUALIZER, MAX_BLACK_EQUALIZER),
             eye_saver: None,
             adaptive_sync: None,
@@ -198,11 +199,18 @@ impl MonitorController {
             && self.transport.write_vcp(VCP_PICTURE_MODE, mode as u16)
     }
 
-    pub fn read_black_equalizer(&mut self) -> Option<u8> {
-        self.transport
-            .read_vcp(VCP_BLACK_EQUALIZER)
-            .map(|v| (v & 0xFF) as u8)
-            .filter(|&v| v <= MAX_BLACK_EQUALIZER)
+    /// Colour tone and Black Equalizer, which read 0xFD while Eye Saver is on.
+    pub fn read_eye_saver_dependents(&mut self) -> (Option<u8>, Option<u8>) {
+        let mut read = |code: u8, max: u8| {
+            self.transport
+                .read_vcp(code)
+                .map(|v| (v & 0xFF) as u8)
+                .filter(|&v| v <= max)
+        };
+        (
+            read(VCP_COLOUR_TONE, COLOUR_TONES.len() as u8 - 1),
+            read(VCP_BLACK_EQUALIZER, MAX_BLACK_EQUALIZER),
+        )
     }
 
     pub fn set_muted(&mut self, muted: bool) -> bool {

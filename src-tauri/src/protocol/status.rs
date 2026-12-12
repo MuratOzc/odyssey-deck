@@ -255,8 +255,13 @@ where
         1 => Some(true),
         _ => None,
     });
+    let colour_tone = read_vcp(VCP_COLOUR_TONE)
+        .await
+        .map(|v| (v & 0xFF) as u8)
+        .filter(|&v| (v as usize) < COLOUR_TONES.len());
     MonitorExtras {
         picture_mode,
+        colour_tone,
         black_equalizer,
         eye_saver,
         adaptive_sync,
