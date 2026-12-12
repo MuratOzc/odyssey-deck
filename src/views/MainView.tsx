@@ -129,6 +129,7 @@ export function MainView({
 
   const openSaveCurrentPreset = () => {
     const layout = status?.layout ?? "PBP2_50_50";
+    const lit = extras?.lighting;
     setEditingPreset({
       id: crypto.randomUUID(),
       name: "",
@@ -136,7 +137,12 @@ export function MainView({
       paneSources: { ...(status?.paneSources ?? {}) },
       audioSource: layout === "OFF" ? null : status?.audioSource ?? null,
       brightness: extras?.brightness ?? null,
-      lighting: null,
+      lighting:
+        lit?.source === "MANUAL"
+          ? { on: true, effect: lit.effect, colour: lit.colour }
+          : lit?.source === "OFF"
+          ? { on: false, effect: null, colour: null }
+          : null,
       hotkey: null,
       accent: "#e6a96c",
     });
