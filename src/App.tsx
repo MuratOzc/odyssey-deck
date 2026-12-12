@@ -196,6 +196,11 @@ export function App() {
       .applyPreset(presetId)
       .then((snap) => {
         setSnapshot(snap);
+        const applied = snap.config.presets.find((p) => p.id === presetId);
+        const rt = applied?.settings?.responseTime;
+        if (rt != null && applied?.settings.adaptiveSync !== true) {
+          setResponseTime(rt);
+        }
         armSafety(prev);
       })
       .catch(() => {});

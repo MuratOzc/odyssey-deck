@@ -1,8 +1,15 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Keyboard, Sparkles, Sun, X } from "lucide-react";
+import { Keyboard, SlidersHorizontal, Sparkles, Sun, X } from "lucide-react";
 import {
+  AIM_POINTS,
   ALL_LAYOUTS,
   ALL_SOURCES,
+  COLOUR_TONES,
+  EMPTY_PRESET_SETTINGS,
+  EYE_SAVER_LEVELS,
+  PICTURE_MODES,
+  RESPONSE_TIMES,
+  SCREEN_SIZES,
   LAYOUT_META,
   LIGHTING_EFFECTS,
   SOURCE_PORT_LABEL,
@@ -11,12 +18,40 @@ import {
   type LightingEffect,
   type PaneChannel,
   type Preset,
+  type PresetSettings,
   type SourceCode,
 } from "../types";
 import { LayoutThumbnail } from "./LayoutThumbnail";
 
+const named = (names: readonly string[]) => (v: number | boolean) =>
+  names[v as number] ?? String(v);
+const onOff = (v: number | boolean) => (v ? "On" : "Off");
+
+const SETTING_ITEMS: {
+  key: keyof PresetSettings;
+  label: string;
+  format: (value: number | boolean) => string;
+}[] = [
+  { key: "pictureMode", label: "Picture Mode", format: named(PICTURE_MODES) },
+  { key: "contrast", label: "Contrast", format: String },
+  { key: "sharpness", label: "Sharpness", format: String },
+  { key: "colourTone", label: "Colour Tone", format: named(COLOUR_TONES) },
+  { key: "eyeSaver", label: "Eye Saver", format: named(EYE_SAVER_LEVELS) },
+  { key: "redGain", label: "Red", format: String },
+  { key: "greenGain", label: "Green", format: String },
+  { key: "blueGain", label: "Blue", format: String },
+  { key: "screenSize", label: "Screen Size", format: named(SCREEN_SIZES) },
+  { key: "adaptiveSync", label: "Adaptive-Sync", format: onOff },
+  { key: "responseTime", label: "Response Time", format: named(RESPONSE_TIMES) },
+  { key: "blackEqualizer", label: "Black Equalizer", format: String },
+  { key: "aimPoint", label: "Aim Point", format: named(AIM_POINTS) },
+  { key: "volume", label: "Volume", format: String },
+  { key: "muted", label: "Mute", format: onOff },
+];
+
 interface PresetModalProps {
   initial: Preset | null;
+  current: PresetSettings;
   aliases: Record<SourceCode, InputAlias>;
   onClose: () => void;
   onSave: (preset: Preset) => void;
@@ -24,6 +59,7 @@ interface PresetModalProps {
 
 export function PresetModal({
   initial,
+  current,
   aliases,
   onClose,
   onSave,
@@ -50,6 +86,10 @@ export function PresetModal({
   const [lightingColour, setLightingColour] = useState<number>(
     initial?.lighting?.colour ?? 2
   );
+  const [settings, setSettings] = useState<PresetSettings>({
+    ...EMPTY_PRESET_SETTINGS,
+    ...initial?.settings,
+  });
   const [hotkey, setHotkey] = useState<string>(initial?.hotkey ?? "");
   const [recordingHotkey, setRecordingHotkey] = useState(false);
 
@@ -103,6 +143,7 @@ export function PresetModal({
             colour: lightingOn ? lightingColour : null,
           }
         : null,
+      settings,
       hotkey: hotkey.trim() || null,
       accent: "#e6a96c",
     };
@@ -346,7 +387,7 @@ export function PresetModal({
                   style={{ color: "var(--text-secondary)" }}
                   className="text-xs tabular-nums w-9 text-right"
                 >
-                  {Math.round((brightness / 50) * 100)}%
+                  {brightness}
                 </span>
               </div>
             )}
@@ -431,6 +472,84 @@ export function PresetModal({
               </div>
             )}
           </div>
+        </div>
+
+        <div
+          style={{
+            background: "var(--surface-elevated)",
+            borderColor: "var(--border-subtle)",
+          }}
+          className="rounded-xl border p-3 space-y-2.5"
+        >
+          <div
+            style={{ color: "var(--text-primary)" }}
+            className="flex items-center gap-1.5 text-xs font-medium"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Picture, game and sound</span>
+            <div className="ml-auto flex gap-1.5">
+              {(
+                [
+                  ["Current", current],
+                  ["None", EMPTY_PRESET_SETTINGS],
+                ] as const
+              ).map(([name, value]) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => setSettings({ ...value })}
+                  style={{
+                    background: "var(--surface-control)",
+                    color: "var(--text-secondary)",
+                  }}
+                  className="px-2 py-0.5 rounded-md text-[11px] font-medium cursor-pointer"
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {SETTING_ITEMS.map(({ key, label, format }) => {
+              const saved = settings[key];
+              const offered = saved ?? current[key];
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={saved !== null}
+                  disabled={offered === null}
+                  title={
+                    offered === null
+                      ? "The monitor isn't reporting this right now"
+                      : undefined
+                  }
+                  onClick={() =>
+                    setSettings({
+                      ...settings,
+                      [key]: saved !== null ? null : current[key],
+                    })
+                  }
+                  style={{
+                    background:
+                      saved !== null ? "var(--inv-bg)" : "var(--surface-control)",
+                    color:
+                      saved !== null ? "var(--inv-text)" : "var(--text-secondary)",
+                  }}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {label}
+                  {offered !== null && (
+                    <span className="opacity-60"> {format(offered)}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <p style={{ color: "var(--text-muted)" }} className="text-[11px]">
+            Highlighted settings are applied with the preset, using the value
+            shown. The rest are left as they are.
+          </p>
         </div>
 
         {/* Hotkey */}

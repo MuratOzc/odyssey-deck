@@ -17,6 +17,7 @@ import {
   AIM_POINTS,
   AIM_POINT_RESET_POSITION,
   COLOUR_TONES,
+  EYE_SAVER_LEVELS,
   PICTURE_MODES,
   RESPONSE_TIMES,
   SCREEN_SIZES,
@@ -59,7 +60,6 @@ interface TabProps extends ControlHandlers {
 }
 
 const ICON = "w-[17px] h-[17px]";
-const EYE_SAVER_LEVELS = ["Off", "Low", "High"] as const;
 
 function Unavailable() {
   return (

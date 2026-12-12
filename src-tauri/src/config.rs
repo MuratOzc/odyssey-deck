@@ -23,6 +23,26 @@ pub struct PresetLighting {
     pub colour: Option<u8>,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PresetSettings {
+    pub picture_mode: Option<u8>,
+    pub contrast: Option<u8>,
+    pub sharpness: Option<u8>,
+    pub colour_tone: Option<u8>,
+    pub eye_saver: Option<u8>,
+    pub black_equalizer: Option<u8>,
+    pub red_gain: Option<u8>,
+    pub green_gain: Option<u8>,
+    pub blue_gain: Option<u8>,
+    pub screen_size: Option<u8>,
+    pub adaptive_sync: Option<bool>,
+    pub response_time: Option<u8>,
+    pub aim_point: Option<u8>,
+    pub volume: Option<u8>,
+    pub muted: Option<bool>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Preset {
@@ -33,6 +53,8 @@ pub struct Preset {
     pub audio_source: Option<u8>,
     pub brightness: Option<u8>,
     pub lighting: Option<PresetLighting>,
+    #[serde(default)]
+    pub settings: PresetSettings,
     pub hotkey: Option<String>,
     pub accent: String,
 }

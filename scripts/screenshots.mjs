@@ -81,6 +81,7 @@ const presets = [
     brightness: 30,
     lighting: null,
     hotkey: "Ctrl+Alt+1",
+    settings: {},
     accent: "#e6a96c",
   },
   {
@@ -92,6 +93,7 @@ const presets = [
     brightness: 50,
     lighting: { on: true, effect: "COMET", colour: 2 },
     hotkey: "Ctrl+Alt+2",
+    settings: {},
     accent: "#e6a96c",
   },
   {
@@ -103,6 +105,7 @@ const presets = [
     brightness: null,
     lighting: null,
     hotkey: "Ctrl+Alt+3",
+    settings: {},
     accent: "#e6a96c",
   },
   {
@@ -114,6 +117,7 @@ const presets = [
     brightness: 12,
     lighting: { on: false, effect: null, colour: null },
     hotkey: null,
+    settings: {},
     accent: "#e6a96c",
   },
 ];

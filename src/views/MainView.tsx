@@ -27,6 +27,7 @@ import {
   type Layout,
   type PaneChannel,
   type Preset,
+  type PresetSettings,
   type SourceCode,
 } from "../types";
 import { LayoutSelector } from "../components/LayoutSelector";
@@ -127,6 +128,24 @@ export function MainView({
       ? "BetterDisplay"
       : "Offline";
 
+  const currentSettings: PresetSettings = {
+    pictureMode: extras?.pictureMode ?? null,
+    contrast: extras?.contrast ?? null,
+    sharpness: extras?.sharpness ?? null,
+    colourTone: extras?.colourTone ?? null,
+    eyeSaver: extras?.eyeSaver ?? null,
+    blackEqualizer: extras?.blackEqualizer ?? null,
+    redGain: extras?.redGain ?? null,
+    greenGain: extras?.greenGain ?? null,
+    blueGain: extras?.blueGain ?? null,
+    screenSize: extras?.screenSize ?? null,
+    adaptiveSync: extras?.adaptiveSync ?? null,
+    responseTime: controls.responseTime,
+    aimPoint: extras?.aimPoint ?? null,
+    volume: extras?.volume ?? null,
+    muted: extras?.muted ?? null,
+  };
+
   const openSaveCurrentPreset = () => {
     const layout = status?.layout ?? "PBP2_50_50";
     const lit = extras?.lighting;
@@ -143,6 +162,7 @@ export function MainView({
           : lit?.source === "OFF"
           ? { on: false, effect: null, colour: null }
           : null,
+      settings: currentSettings,
       hotkey: null,
       accent: "#e6a96c",
     });
@@ -631,6 +651,7 @@ export function MainView({
       {editingPreset !== undefined && (
         <PresetModal
           initial={editingPreset}
+          current={currentSettings}
           aliases={config.inputAliases}
           onClose={() => setEditingPreset(undefined)}
           onSave={(preset) => {

@@ -131,6 +131,44 @@ export interface PresetLighting {
   colour: number | null;
 }
 
+export interface PresetSettings {
+  pictureMode: number | null;
+  contrast: number | null;
+  sharpness: number | null;
+  colourTone: number | null;
+  eyeSaver: number | null;
+  blackEqualizer: number | null;
+  redGain: number | null;
+  greenGain: number | null;
+  blueGain: number | null;
+  screenSize: number | null;
+  adaptiveSync: boolean | null;
+  responseTime: number | null;
+  aimPoint: number | null;
+  volume: number | null;
+  muted: boolean | null;
+}
+
+export const EMPTY_PRESET_SETTINGS: PresetSettings = {
+  pictureMode: null,
+  contrast: null,
+  sharpness: null,
+  colourTone: null,
+  eyeSaver: null,
+  blackEqualizer: null,
+  redGain: null,
+  greenGain: null,
+  blueGain: null,
+  screenSize: null,
+  adaptiveSync: null,
+  responseTime: null,
+  aimPoint: null,
+  volume: null,
+  muted: null,
+};
+
+export const EYE_SAVER_LEVELS = ["Off", "Low", "High"] as const;
+
 export interface Preset {
   id: string;
   name: string;
@@ -139,6 +177,7 @@ export interface Preset {
   audioSource: number | null;
   brightness: number | null;
   lighting: PresetLighting | null;
+  settings: PresetSettings;
   hotkey: string | null;
   accent: string;
 }

@@ -218,8 +218,64 @@ async fn apply_preset_internal(app: &AppHandle, preset: Preset) -> Result<AppSna
             ctrl.set_audio_source(audio).await?;
         }
 
+        let known = state.extras.lock().await.clone();
+        let set = &preset.settings;
+        let pause = || tokio::time::sleep(Duration::from_millis(80));
+
+        if let Some(mode) = set.picture_mode {
+            if known.as_ref().and_then(|ex| ex.picture_mode) != Some(mode) {
+                let _ = ctrl.set_picture_mode(mode);
+                tokio::time::sleep(Duration::from_millis(300)).await;
+            }
+        }
+        if let Some(level) = set.eye_saver.filter(|&v| v <= MAX_EYE_SAVER) {
+            let _ = ctrl.set_level(VCP_EYE_SAVER, level);
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+
         if let Some(brightness) = preset.brightness {
             let _ = ctrl.set_brightness(brightness);
+            pause().await;
+        }
+
+        let levels = [
+            (VCP_CONTRAST, set.contrast, MAX_CONTRAST),
+            (VCP_SHARPNESS, set.sharpness, MAX_SHARPNESS),
+            (VCP_COLOUR_TONE, set.colour_tone, COLOUR_TONES.len() as u8 - 1),
+            (VCP_BLACK_EQUALIZER, set.black_equalizer, MAX_BLACK_EQUALIZER),
+            (VCP_RED_GAIN, set.red_gain, MAX_COLOUR_GAIN),
+            (VCP_GREEN_GAIN, set.green_gain, MAX_COLOUR_GAIN),
+            (VCP_BLUE_GAIN, set.blue_gain, MAX_COLOUR_GAIN),
+            (VCP_SCREEN_SIZE, set.screen_size, SCREEN_SIZES.len() as u8 - 1),
+            (VCP_AIM_POINT, set.aim_point, AIM_POINTS.len() as u8 - 1),
+            (VCP_VOLUME, set.volume, MAX_VOLUME),
+        ];
+        for (code, value, max) in levels {
+            if let Some(value) = value.filter(|&v| v <= max) {
+                let _ = ctrl.set_level(code, value);
+                pause().await;
+            }
+        }
+
+        if let Some(muted) = set.muted {
+            let _ = ctrl.set_muted(muted);
+            pause().await;
+        }
+
+        let sync_known = known.as_ref().and_then(|ex| ex.adaptive_sync);
+        if let Some(on) = set.adaptive_sync {
+            if sync_known != Some(on) {
+                let _ = ctrl.set_level(VCP_ADAPTIVE_SYNC, on as u8);
+                if !on && set.response_time.is_some() {
+                    tokio::time::sleep(Duration::from_secs(4)).await;
+                }
+            }
+        }
+        if let Some(value) = set.response_time {
+            if set.adaptive_sync.or(sync_known) != Some(true) {
+                let _ = ctrl.set_response_time(value);
+                pause().await;
+            }
         }
 
         if let Some(lighting) = &preset.lighting {
@@ -462,6 +518,7 @@ pub async fn revert_status_cmd(
         audio_source: Some(previous.audio_source),
         brightness: None,
         lighting: None,
+        settings: Default::default(),
         hotkey: None,
         accent: "#38bdf8".into(),
     };
