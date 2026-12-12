@@ -1,25 +1,24 @@
-import { useEffect, useRef, useState } from "react";
-import { Sun } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-const MAX_BRIGHTNESS = 50;
-
-interface BrightnessCapsuleProps {
-  brightness: number | null;
+interface LevelCapsuleProps {
+  label: string;
+  icon: ReactNode;
+  value: number | null;
+  max: number;
   disabled?: boolean;
   compact?: boolean;
   onChange: (value: number) => Promise<void>;
 }
 
-/**
- * Apple Control Center style full-pill brightness capsule slider.
- * Drag or click anywhere across the track; writes are coalesced cleanly so DDC/CI is never flooded.
- */
-export function BrightnessCapsule({
-  brightness,
+export function LevelCapsule({
+  label: ariaLabel,
+  icon,
+  value,
+  max,
   disabled = false,
   compact = false,
   onChange,
-}: BrightnessCapsuleProps) {
+}: LevelCapsuleProps) {
   const [draft, setDraft] = useState<number | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
@@ -30,7 +29,7 @@ export function BrightnessCapsule({
     if (!writingRef.current && !draggingRef.current) {
       setDraft(null);
     }
-  }, [brightness]);
+  }, [value]);
 
   const flushWrite = async (target: number) => {
     pendingRef.current = target;
@@ -52,10 +51,10 @@ export function BrightnessCapsule({
 
   const valueFromClientX = (clientX: number): number => {
     const el = trackRef.current;
-    if (!el) return brightness ?? 0;
+    if (!el) return value ?? 0;
     const rect = el.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    return Math.round(ratio * MAX_BRIGHTNESS);
+    return Math.round(ratio * max);
   };
 
   const commitFromClientX = (clientX: number) => {
@@ -64,13 +63,14 @@ export function BrightnessCapsule({
     void flushWrite(next);
   };
 
-  const isAvailable = brightness !== null;
-  const current = draft ?? brightness ?? 0;
-  const pct = Math.round((current / MAX_BRIGHTNESS) * 100);
+  const isAvailable = value !== null;
+  const current = draft ?? value ?? 0;
+  const pct = Math.round((current / max) * 100);
+  const step = Math.max(1, Math.round(max / 25));
   const fillPct = isAvailable ? pct : 0;
   const label = (
     <>
-      <Sun className={compact ? "w-4 h-4" : "w-[17px] h-[17px]"} />
+      {icon}
       <span>{isAvailable ? `${pct}%` : "Unavailable"}</span>
     </>
   );
@@ -82,7 +82,7 @@ export function BrightnessCapsule({
       ref={trackRef}
       role="slider"
       tabIndex={disabled || !isAvailable ? -1 : 0}
-      aria-label="Brightness"
+      aria-label={ariaLabel}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
@@ -108,12 +108,12 @@ export function BrightnessCapsule({
         if (disabled || !isAvailable) return;
         if (e.key === "ArrowRight" || e.key === "ArrowUp") {
           e.preventDefault();
-          const next = Math.min(MAX_BRIGHTNESS, current + 2);
+          const next = Math.min(max, current + step);
           setDraft(next);
           void flushWrite(next);
         } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
           e.preventDefault();
-          const next = Math.max(0, current - 2);
+          const next = Math.max(0, current - step);
           setDraft(next);
           void flushWrite(next);
         }

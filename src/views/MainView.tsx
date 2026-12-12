@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   AlertCircle,
+  Contrast,
   Download,
   Edit3,
   Loader2,
@@ -9,7 +10,9 @@ import {
   Plus,
   RefreshCw,
   Settings,
+  Sun,
   Trash2,
+  Volume2,
   X,
 } from "lucide-react";
 import {
@@ -23,7 +26,7 @@ import {
   type Preset,
   type SourceCode,
 } from "../types";
-import { BrightnessCapsule } from "../components/BrightnessCapsule";
+import { LevelCapsule } from "../components/LevelCapsule";
 import { LayoutSelector } from "../components/LayoutSelector";
 import { LayoutThumbnail } from "../components/LayoutThumbnail";
 import { LightingCapsule, LightingDrawer } from "../components/LightingCapsule";
@@ -46,6 +49,8 @@ interface MainViewProps {
   onSavePreset: (preset: Preset) => void;
   onDeletePreset: (id: string) => void;
   onBrightness: (value: number) => Promise<void>;
+  onContrast: (value: number) => Promise<void>;
+  onVolume: (value: number) => Promise<void>;
   onToggleLighting: (on: boolean) => void;
   onLightingEffect: (effect: LightingEffect) => void;
   onLightingColour: (colour: number) => void;
@@ -69,6 +74,8 @@ export function MainView({
   onSavePreset,
   onDeletePreset,
   onBrightness,
+  onContrast,
+  onVolume,
   onToggleLighting,
   onLightingEffect,
   onLightingColour,
@@ -328,8 +335,11 @@ export function MainView({
         {/* 3. Control Center Capsules: Brightness + Core Lighting */}
         <section className="space-y-2.5">
           <div className="grid grid-cols-2 gap-3">
-            <BrightnessCapsule
-              brightness={extras?.brightness ?? null}
+            <LevelCapsule
+              label="Brightness"
+              icon={<Sun className="w-[17px] h-[17px]" />}
+              value={extras?.brightness ?? null}
+              max={50}
               disabled={busy}
               onChange={onBrightness}
             />
@@ -341,6 +351,27 @@ export function MainView({
               onToggle={onToggleLighting}
             />
           </div>
+
+          {(extras?.contrast != null || extras?.volume != null) && (
+            <div className="grid grid-cols-2 gap-3">
+              <LevelCapsule
+                label="Contrast"
+                icon={<Contrast className="w-[17px] h-[17px]" />}
+                value={extras?.contrast ?? null}
+                max={50}
+                disabled={busy}
+                onChange={onContrast}
+              />
+              <LevelCapsule
+                label="Volume"
+                icon={<Volume2 className="w-[17px] h-[17px]" />}
+                value={extras?.volume ?? null}
+                max={100}
+                disabled={busy}
+                onChange={onVolume}
+              />
+            </div>
+          )}
 
           {lightingExpanded && extras?.lighting && (
             <LightingDrawer

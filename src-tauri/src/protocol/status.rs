@@ -204,12 +204,23 @@ where
         }
         None => None,
     };
-    let brightness = read_vcp(VCP_BRIGHTNESS)
-        .await
-        .map(|v| (v & 0xFF) as u8)
-        .filter(|&v| v <= MAX_BRIGHTNESS);
+    let mut level = Vec::with_capacity(3);
+    for (code, max) in [
+        (VCP_BRIGHTNESS, MAX_BRIGHTNESS),
+        (VCP_CONTRAST, MAX_CONTRAST),
+        (VCP_VOLUME, MAX_VOLUME),
+    ] {
+        level.push(
+            read_vcp(code)
+                .await
+                .map(|v| (v & 0xFF) as u8)
+                .filter(|&v| v <= max),
+        );
+    }
     MonitorExtras {
-        brightness,
+        brightness: level[0],
+        contrast: level[1],
+        volume: level[2],
         lighting,
     }
 }

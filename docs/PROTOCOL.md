@@ -50,6 +50,7 @@ to recognise the G95NC. The low byte is a set of bit fields:
 | 0 | `0x01` | 1 = PBP/PiP on, 0 = off |
 | 1-3 | `0x0E` | Layout number (table below). Kept while off: it's the layout "on" will return to. |
 | 4-6 | `0x70` | PiP size and position. Present in **every** layout, not just PiP. |
+| 7 | `0x80` | Unknown. Set in another unit's captures (`0x39D1`, `0x39D3`, ...); never seen set here. |
 
 | # | Layout | Pane widths (px) | Read when on | Read when off |
 |---|---|---|---|---|
@@ -153,6 +154,10 @@ and `60`) succeeds.
 
 For example, `0x0202` sets pane 3 to HDMI 3. Confirmed for pane 3 in a 3-way layout.
 
+**Swapping.** Writing `0x1000` swaps the two panes of a 2-way layout in one step. It was found
+in the firmware by [obezuk/g95nc-control](https://github.com/obezuk/g95nc-control), which reports
+it verified on hardware; it hasn't been tried here.
+
 **Reading** depends on the layout:
 
 | Layout | E3 read | Example |
@@ -160,12 +165,16 @@ For example, `0x0202` sets pane 3 to HDMI 3. Confirmed for pane 3 in a 3-way lay
 | 2-way, PiP, and off | High byte = pane 1, low byte = pane 2 | `0x0110` = pane 1 HDMI 2, pane 2 DP |
 | 3-way | Low byte = pane 3; panes 1 and 2 are packed into the high byte in an unknown way | `0x8602` = pane 3 HDMI 3 (with pane 1 HDMI 2, pane 2 DP) |
 
-**While off**, the full-screen input is VCP `60`, using the MCCS codes above.
+Other units have read `0xC0` in the high byte in 3-way (`0xC001` in all four 3-way layouts, pane
+assignment not recorded). E3's reported maximum is `0x5151`.
+
+**While off**, the full-screen input is VCP `60`, using the MCCS codes above. Firmware `1007.0`
+used `0x05` / `0x06` for HDMI 1 / HDMI 2 instead.
 
 ## Audio: E8
 
 E8 selects which pane's audio plays: the pane number (`0`-`2`), with a reported maximum of `0x02`.
-Only the low byte matters. Writes don't always take on the first try, and a read straight after a
+Only the low byte matters (`0x1002` has been read on another unit). Writes don't always take on the first try, and a read straight after a
 write can return the old value, so confirm with two matching reads in a row and resend if needed.
 This part comes from the earlier work; it wasn't re-measured here.
 
@@ -211,12 +220,29 @@ meanings are unknown. What's been seen:
   `F8`=`0x0001`, `F9`=`0x0003`, `FA`=`0x0026`; `E0`, `E4`, `E5`, `E6`, `E9`, `EC`, `F5`, `F7`, `FC`
   and `FD` read `0x0000`.
 
+What other sources suggest, none of it confirmed on this monitor:
+
+- **`0xFD` means "not available in the current state"**, as it does on the lighting codes; the
+  same convention is used on other Odyssey models. So `ED`, `EE` and `EF` are probably three
+  settings the monitor disables in PBP/PiP, not mirrors of the on/off state.
+- `F2` is Adaptive-Sync and `E4` is PC/AV mode on an Odyssey OLED G7
+  ([touste/samsung-monitor-control](https://github.com/touste/samsung-monitor-control)).
+- `ED`, `EF` and `F1` were seen in Samsung Display Manager's own traffic, along with the
+  lighting codes, so tracing that program is the way to learn what they do.
+
 None of these should be written without knowing what they do. No code is known that **sets** PiP
 size or position; finding one safely would mean tracing what Samsung's own software sends.
 
-## Brightness and Core Lighting
+## Brightness, contrast, volume and Core Lighting
 
 Brightness is the standard MCCS `10`, with a maximum of `50` on this monitor (not `100`).
+Contrast is `12` (maximum `50`) and volume is `62` (maximum `100`); both are in the capabilities
+string.
+
+Other standard codes answer too. By the ranges a G95NC reports and what the same codes do on
+other Odyssey models, they are probably sharpness (`87`, 0-20, added in firmware 1009.2),
+picture mode (`2D`, 0-6), Black Equalizer (`2F`, 0-10) and Eye Saver (`0A`, 0-1). These haven't
+been checked against the menu here.
 
 The rear Core Lighting uses three codes that the capabilities string doesn't list, decoded in
 [genedeng-ca's notes](https://gist.github.com/genedeng-ca/5ac2fb01ed7764c4122e1d2eef354414) and
@@ -227,6 +253,8 @@ confirmed here (read and write, firmware 1009.2):
 | `F8` | Lighting source | `00` off, `01` manual; `03` = CoreSync, read-only |
 | `F9` | Effect (manual) | `00` Aurora, `01` Aurora Rotation, `02` Comet, `03` Static, `04` Rainbow, `05` Breathing |
 | `FA` | Colour | `00`-`33`: the menu's 13 × 4 palette, row-major (`row * 13 + column`) |
+
+`F8` reports a maximum of `0x11`; `02` is rejected on write and `04`-`11` have never been tried.
 
 `F9` and `FA` read `0xFD` when they don't apply (lighting off, an effect without colour, or
 CoreSync). While CoreSync is on, all three are read-only; it can only be turned off in the menu.
@@ -244,10 +272,15 @@ CoreSync). While CoreSync is on, all three are read-only; it can only be turned 
 
 ## Still unknown
 
+- Whether the E3 `0x1000` swap behaves the same here, and what it does in 3-way and PiP.
+- What E2 bit 7 means.
 - Whether `02` works while off with PiP remembered (it would save a mode switch).
 - The format of panes 1 and 2 in E3's high byte in 3-way layouts. Needs readings while changing
   pane 1 or pane 2 one at a time.
-- The full meaning of E2 bits 4-6 (PiP size and position), and any code that sets them.
+- The full meaning of E2 bits 4-6 (PiP size and position), and any code that sets them. No
+  project has one; tracing Samsung Display Manager
+  (see [mwd102/g95nc-ddc](https://github.com/mwd102/g95nc-ddc)'s `frida_vcp_trace.py`) is the
+  likely way to find it.
 - What E2 values `0A`-`0F` and `11`+ do.
 - Timing on Linux (`ddcutil`) and macOS (`betterdisplaycli`).
 - The off-state readback for layouts 5 and 6 (`0x390A`, `0x390C` expected but not seen).

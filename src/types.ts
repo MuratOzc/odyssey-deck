@@ -49,6 +49,8 @@ export interface LightingStatus {
 
 export interface MonitorExtras {
   brightness: number | null;
+  contrast: number | null;
+  volume: number | null;
   lighting: LightingStatus | null;
 }
 

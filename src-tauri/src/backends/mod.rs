@@ -10,7 +10,8 @@ pub mod linux_ddcutil;
 pub mod macos_betterdisplay;
 
 use crate::protocol::models::*;
-use crate::protocol::status::{decode_e2, read_extras, read_status, PollingConfig};
+use crate::protocol::lab::{describe_known, describe_vendor, is_known, KNOWN_CODES};
+use crate::protocol::status::{read_extras, read_status, PollingConfig};
 use crate::protocol::writers::{set_audio_source, set_layout, set_pane_source, LayoutTiming, VcpBus};
 
 /// Low-level synchronous/blocking transport abstraction implemented per OS.
@@ -151,6 +152,10 @@ impl MonitorController {
         self.transport.write_vcp(VCP_BRIGHTNESS, clamped)
     }
 
+    pub fn set_level(&mut self, code: u8, value: u8) -> bool {
+        self.transport.write_vcp(code, value as u16)
+    }
+
     pub fn set_lighting_on(&mut self, on: bool) -> bool {
         self.transport
             .write_vcp(VCP_LIGHTING_SOURCE, if on { 0x01 } else { 0x00 })
@@ -169,50 +174,34 @@ impl MonitorController {
     }
 
     pub fn probe_debug_vcps(&mut self) -> Vec<VcpDebugEntry> {
-        const KNOWN: &[(u8, &str)] = &[
-            (0x10, "Brightness (0-50)"),
-            (0x60, "Main Input Source (MCCS)"),
-            (0xE2, "PBP / PiP Layout Status"),
-            (0xE3, "Pane Input Sources"),
-            (0xE8, "Audio Source Pane"),
-            (0xF8, "Core Lighting Mode"),
-            (0xF9, "Core Lighting Effect"),
-            (0xFA, "Core Lighting Colour"),
-        ];
-        const VENDOR_SCAN: &[u8] = &[
-            0xE0, 0xE1, 0xE4, 0xE5, 0xE6, 0xE9, 0xEB, 0xEC, 0xED, 0xEE, 0xEF, 0xF1, 0xF2, 0xF5,
-            0xF7, 0xFC, 0xFD, 0xFE,
-        ];
+        let known: Vec<(u8, &str, Option<u16>)> = KNOWN_CODES
+            .iter()
+            .map(|&(code, label)| (code, label, self.transport.read_vcp(code)))
+            .collect();
+        let e2 = known
+            .iter()
+            .find(|(code, _, _)| *code == VCP_LAYOUT)
+            .and_then(|(_, _, raw)| *raw);
 
-        let mut results = Vec::new();
-        for &(code, label) in KNOWN {
-            let raw = self.transport.read_vcp(code);
-            let note = if code == 0xE2 {
-                raw.and_then(decode_e2).map(|s| {
-                    format!(
-                        "on={} · layoutIdx={} · pipBits=0x{:02X}",
-                        s.on, s.layout_index, s.pip_bits
-                    )
-                })
-            } else {
-                None
-            };
-            results.push(VcpDebugEntry {
+        let mut results: Vec<VcpDebugEntry> = known
+            .into_iter()
+            .map(|(code, label, raw)| VcpDebugEntry {
                 code: format!("0x{:02X}", code),
                 label: label.to_string(),
                 raw,
                 hex: raw.map(|v| format!("0x{:04X}", v)),
-                note,
-            });
-        }
-        for &code in VENDOR_SCAN {
+                note: raw.and_then(|v| describe_known(code, v, e2)),
+            })
+            .collect();
+
+        for code in (0xE0..=0xFFu8).filter(|&c| !is_known(c)) {
             let raw = self.transport.read_vcp(code);
             results.push(VcpDebugEntry {
                 code: format!("0x{:02X}", code),
                 label: "Vendor (undecoded)".to_string(),
                 raw,
                 hex: raw.map(|v| format!("0x{:04X}", v)),
-                note: None,
+                note: raw.and_then(|v| describe_vendor(code, v)),
             });
         }
         results

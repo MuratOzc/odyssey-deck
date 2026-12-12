@@ -1,0 +1,217 @@
+use crate::protocol::models::*;
+use crate::protocol::status::{decode_e2, lighting_source_from};
+
+const NOT_APPLICABLE: u8 = 0xFD;
+
+pub const KNOWN_CODES: &[(u8, &str)] = &[
+    (VCP_BRIGHTNESS, "Brightness"),
+    (VCP_CONTRAST, "Contrast"),
+    (VCP_MAIN_INPUT, "Main input (MCCS)"),
+    (VCP_VOLUME, "Volume"),
+    (VCP_LAYOUT, "PBP / PiP mode and layout"),
+    (VCP_PANE_SOURCES, "Pane inputs"),
+    (VCP_AUDIO_SOURCE, "Audio pane"),
+    (VCP_LIGHTING_SOURCE, "Core Lighting source"),
+    (VCP_LIGHTING_EFFECT, "Core Lighting effect"),
+    (VCP_LIGHTING_COLOUR, "Core Lighting colour"),
+];
+
+pub fn is_known(code: u8) -> bool {
+    KNOWN_CODES.iter().any(|&(c, _)| c == code)
+}
+
+fn level(raw: u16, max: u8) -> String {
+    let value = raw & 0xFF;
+    if value > max as u16 {
+        return format!("out of range (max {})", max);
+    }
+    let pct = (value as f32 / max as f32 * 100.0).round() as u16;
+    format!("{}% ({} of {})", pct, value, max)
+}
+
+fn pane_input(byte: u8) -> &'static str {
+    SourceCode::from_e3_code(byte)
+        .map(|s| s.label())
+        .unwrap_or("unknown")
+}
+
+fn effect_label(effect: LightingEffect) -> &'static str {
+    match effect {
+        LightingEffect::Aurora => "Aurora",
+        LightingEffect::AuroraRotation => "Aurora Rotation",
+        LightingEffect::Comet => "Comet",
+        LightingEffect::Static => "Static",
+        LightingEffect::Rainbow => "Rainbow",
+        LightingEffect::Breathing => "Breathing",
+    }
+}
+
+/// `e2` is the layout status read in the same scan; E3's format depends on it.
+pub fn describe_known(code: u8, raw: u16, e2: Option<u16>) -> Option<String> {
+    let low = (raw & 0xFF) as u8;
+    let text = match code {
+        VCP_BRIGHTNESS => level(raw, MAX_BRIGHTNESS),
+        VCP_CONTRAST => level(raw, MAX_CONTRAST),
+        VCP_VOLUME => level(raw, MAX_VOLUME),
+        VCP_MAIN_INPUT => SourceCode::from_mccs_code(raw)
+            .map(|s| s.label().to_string())
+            .unwrap_or_else(|| "unknown input".to_string()),
+        VCP_LAYOUT => match decode_e2(raw) {
+            None => "not a G95NC status (stale read?)".to_string(),
+            Some(status) => {
+                let layout = Layout::from_status_index(status.layout_index)
+                    .map(|l| l.label())
+                    .unwrap_or("unknown layout");
+                let mut text = if status.on {
+                    format!("On · {}", layout)
+                } else {
+                    format!("Off · remembers {}", layout)
+                };
+                let high = raw & 0xF0;
+                if high != 0 {
+                    text.push_str(&format!(" · PiP bits 0x{:02X}", high));
+                }
+                text
+            }
+        },
+        VCP_PANE_SOURCES => {
+            let three_way = e2
+                .and_then(decode_e2)
+                .filter(|s| s.on)
+                .and_then(|s| Layout::from_status_index(s.layout_index))
+                .map(|l| l.group() == LayoutGroup::ThreeWay)
+                .unwrap_or(false);
+            let high = (raw >> 8) as u8;
+            if three_way {
+                format!(
+                    "Pane 3 {} · panes 1-2 not decoded (0x{:02X})",
+                    pane_input(low),
+                    high
+                )
+            } else {
+                format!("Pane 1 {} · Pane 2 {}", pane_input(high), pane_input(low))
+            }
+        }
+        VCP_AUDIO_SOURCE => {
+            if low <= 2 {
+                format!("Pane {}", low + 1)
+            } else {
+                "unknown pane".to_string()
+            }
+        }
+        VCP_LIGHTING_SOURCE => match lighting_source_from(Some(raw)) {
+            LightingSource::Off => "Off".to_string(),
+            LightingSource::Manual => "Manual".to_string(),
+            LightingSource::CoreSync => "CoreSync (read-only)".to_string(),
+            LightingSource::Unknown => "unknown source".to_string(),
+        },
+        VCP_LIGHTING_EFFECT => {
+            if low == NOT_APPLICABLE {
+                "not applicable now".to_string()
+            } else {
+                LightingEffect::from_code(low)
+                    .map(|e| effect_label(e).to_string())
+                    .unwrap_or_else(|| "unknown effect".to_string())
+            }
+        }
+        VCP_LIGHTING_COLOUR => {
+            if low == NOT_APPLICABLE {
+                "not applicable now".to_string()
+            } else if low <= MAX_LIGHTING_COLOUR {
+                format!("row {}, column {}", low / 13 + 1, low % 13 + 1)
+            } else {
+                "unknown colour".to_string()
+            }
+        }
+        _ => return None,
+    };
+    Some(text)
+}
+
+fn vendor_hint(code: u8) -> Option<&'static str> {
+    match code {
+        0xE4 => Some("PC/AV mode on other Odyssey models; unconfirmed here"),
+        0xF2 => Some("Adaptive-Sync on other Odyssey models; unconfirmed here"),
+        0xED | 0xEF | 0xF1 => Some("sent by Samsung Display Manager"),
+        0xFE => Some("has differed between layouts"),
+        _ => None,
+    }
+}
+
+pub fn describe_vendor(code: u8, raw: u16) -> Option<String> {
+    let unavailable = (raw & 0xFF) as u8 == NOT_APPLICABLE;
+    match (unavailable, vendor_hint(code)) {
+        (true, Some(hint)) => Some(format!("not available now · {}", hint)),
+        (true, None) => Some("not available now".to_string()),
+        (false, Some(hint)) => Some(hint.to_string()),
+        (false, None) => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn describes_layout_on_off_and_pip_bits() {
+        assert_eq!(
+            describe_known(VCP_LAYOUT, 0x3901, None).unwrap(),
+            format!("On · {}", Layout::Pbp2_50_50.label())
+        );
+        assert_eq!(
+            describe_known(VCP_LAYOUT, 0x390E, None).unwrap(),
+            format!("Off · remembers {}", Layout::Pip.label())
+        );
+        assert!(describe_known(VCP_LAYOUT, 0x39D3, None)
+            .unwrap()
+            .ends_with("PiP bits 0xD0"));
+        assert!(describe_known(VCP_LAYOUT, 0x0000, None)
+            .unwrap()
+            .starts_with("not a G95NC status"));
+    }
+
+    #[test]
+    fn describes_pane_inputs_by_layout() {
+        assert_eq!(
+            describe_known(VCP_PANE_SOURCES, 0x0110, Some(0x3901)).unwrap(),
+            format!(
+                "Pane 1 {} · Pane 2 {}",
+                SourceCode::Hdmi2.label(),
+                SourceCode::Dp.label()
+            )
+        );
+        assert_eq!(
+            describe_known(VCP_PANE_SOURCES, 0x8602, Some(0x3907)).unwrap(),
+            format!(
+                "Pane 3 {} · panes 1-2 not decoded (0x86)",
+                SourceCode::Hdmi3.label()
+            )
+        );
+        assert!(describe_known(VCP_PANE_SOURCES, 0x1000, Some(0x3906))
+            .unwrap()
+            .starts_with("Pane 1"));
+    }
+
+    #[test]
+    fn describes_levels_audio_and_lighting() {
+        assert_eq!(describe_known(VCP_BRIGHTNESS, 18, None).unwrap(), "36% (18 of 50)");
+        assert_eq!(describe_known(VCP_VOLUME, 100, None).unwrap(), "100% (100 of 100)");
+        assert_eq!(describe_known(VCP_AUDIO_SOURCE, 0x1002, None).unwrap(), "Pane 3");
+        assert_eq!(
+            describe_known(VCP_LIGHTING_COLOUR, 24, None).unwrap(),
+            "row 2, column 12"
+        );
+        assert_eq!(
+            describe_known(VCP_LIGHTING_EFFECT, 0x00FD, None).unwrap(),
+            "not applicable now"
+        );
+    }
+
+    #[test]
+    fn vendor_codes_get_the_unavailable_marker_and_hints() {
+        assert_eq!(describe_vendor(0xEE, 0x00FD).unwrap(), "not available now");
+        assert!(describe_vendor(0xED, 0x00FD).unwrap().contains("Samsung Display Manager"));
+        assert!(describe_vendor(0xF2, 0x0010).unwrap().starts_with("Adaptive-Sync"));
+        assert_eq!(describe_vendor(0xE0, 0x0000), None);
+    }
+}

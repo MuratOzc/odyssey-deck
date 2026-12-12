@@ -31,15 +31,16 @@ It is an unofficial, community-built tool and is not affiliated with or endorsed
   flyout, or a system-wide shortcut.
 - **Tray flyout.** Left-click the tray icon for presets, brightness and lighting without opening
   the full window. It closes itself when you click away.
-- **Brightness and Core Lighting.** A brightness slider, plus the rear lighting's on/off, six
-  effects and the menu's 13 × 4 colour palette.
+- **Brightness, contrast, volume and Core Lighting.** Sliders for the first three, plus the rear
+  lighting's on/off, six effects and the menu's 13 × 4 colour palette.
 - **Safe mode.** After a layout or input change, a 15-second countdown reverts it unless you
   confirm, in case the new layout leaves you without a picture.
 - **Works when DisplayPort 2.1 won't.** At full resolution and refresh rate the monitor stops
   answering DDC/CI over DisplayPort 2.1. On Windows with an NVIDIA card, Odyssey Deck falls back
   to a second cable through NVAPI — see [DisplayPort 2.1](#displayport-21).
-- **Protocol Lab.** A read-only scan of the monitor's vendor codes, with a copy button, for
-  diagnosing problems or exploring codes nobody has decoded yet.
+- **Protocol Lab.** A read-only scan of every known code, decoded into plain words, and of the
+  whole vendor range, with a copy button, for diagnosing problems or exploring codes nobody has
+  decoded yet.
 - **Updates itself.** When a new release is published on GitHub the app offers to install it;
   nothing is installed without you clicking.
 - **Dark and light themes**, start at login, close to tray, single instance.
@@ -212,6 +213,10 @@ Odyssey Deck is a rewrite, in Rust and React, of ideas proven by other people's 
   G95NC's PBP codes.
 - [genedeng-ca's notes](https://gist.github.com/genedeng-ca/5ac2fb01ed7764c4122e1d2eef354414) —
   the Core Lighting codes.
+- [obezuk/g95nc-control](https://github.com/obezuk/g95nc-control),
+  [hugoalkimim/g95nc-deck](https://github.com/hugoalkimim/g95nc-deck) and
+  [touste/samsung-monitor-control](https://github.com/touste/samsung-monitor-control) — the pane
+  swap command, the contrast and volume ranges, and what the `0xFD` marker means.
 - [g95nc-ddc-app issue #10](https://github.com/ema987/g95nc-ddc-app/issues/10) — the report that
   pinned down the DisplayPort 2.1 behaviour.
 

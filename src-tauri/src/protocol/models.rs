@@ -269,6 +269,8 @@ pub struct LightingStatus {
 #[serde(rename_all = "camelCase")]
 pub struct MonitorExtras {
     pub brightness: Option<u8>,
+    pub contrast: Option<u8>,
+    pub volume: Option<u8>,
     pub lighting: Option<LightingStatus>,
 }
 
@@ -309,6 +311,8 @@ pub struct OperationProgress {
 }
 
 pub const VCP_BRIGHTNESS: u8 = 0x10;
+pub const VCP_CONTRAST: u8 = 0x12;
+pub const VCP_VOLUME: u8 = 0x62;
 pub const VCP_MAIN_INPUT: u8 = 0x60;
 pub const VCP_LAYOUT: u8 = 0xE2;
 pub const VCP_PANE_SOURCES: u8 = 0xE3;
@@ -318,4 +322,6 @@ pub const VCP_LIGHTING_EFFECT: u8 = 0xF9;
 pub const VCP_LIGHTING_COLOUR: u8 = 0xFA;
 
 pub const MAX_BRIGHTNESS: u8 = 50;
+pub const MAX_CONTRAST: u8 = 50;
+pub const MAX_VOLUME: u8 = 100;
 pub const MAX_LIGHTING_COLOUR: u8 = 51; // 13 columns x 4 rows - 1

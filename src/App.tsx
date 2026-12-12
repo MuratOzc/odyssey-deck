@@ -171,14 +171,17 @@ export function App() {
       .catch(() => {});
   };
 
-  const handleBrightness = async (value: number) => {
-    try {
-      const snap = await api.setBrightness(value);
-      setSnapshot(snap);
-    } catch {
-      // handled via snapshot error
-    }
-  };
+  const levelHandler =
+    (write: (value: number) => Promise<AppSnapshot>) => async (value: number) => {
+      try {
+        setSnapshot(await write(value));
+      } catch {
+        // surfaced through the snapshot's error
+      }
+    };
+  const handleBrightness = levelHandler(api.setBrightness);
+  const handleContrast = levelHandler(api.setContrast);
+  const handleVolume = levelHandler(api.setVolume);
 
   const handleToggleLighting = (on: boolean) => {
     void api.setLightingOn(on).then(setSnapshot).catch(() => {});
@@ -248,6 +251,8 @@ export function App() {
       onSavePreset={handleSavePreset}
       onDeletePreset={handleDeletePreset}
       onBrightness={handleBrightness}
+      onContrast={handleContrast}
+      onVolume={handleVolume}
       onToggleLighting={handleToggleLighting}
       onLightingEffect={handleLightingEffect}
       onLightingColour={handleLightingColour}

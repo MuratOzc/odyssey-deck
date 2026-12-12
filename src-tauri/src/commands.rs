@@ -412,23 +412,63 @@ pub async fn revert_status_cmd(
     apply_preset_internal(&app, synthetic).await
 }
 
-#[tauri::command]
-pub async fn set_brightness_cmd(app: AppHandle, value: u8) -> Result<AppSnapshot, String> {
+async fn set_level_internal(
+    app: &AppHandle,
+    code: u8,
+    value: u8,
+    what: &str,
+    store: fn(&mut MonitorExtras, u8),
+) -> Result<AppSnapshot, String> {
     let state = app.state::<AppState>();
-    let clamped = value.min(MAX_BRIGHTNESS);
     let ok = {
         let mut ctrl = state.controller.lock().await;
-        ctrl.set_brightness(clamped)
+        ctrl.set_level(code, value)
     };
     if !ok {
-        return Err("The monitor didn't accept the brightness change.".into());
+        return Err(format!("The monitor didn't accept the {} change.", what));
     }
     if let Some(ex) = state.extras.lock().await.as_mut() {
-        ex.brightness = Some(clamped);
+        store(ex, value);
     }
     let snap = build_snapshot(&state).await;
     let _ = app.emit("state-updated", &snap);
     Ok(snap)
+}
+
+#[tauri::command]
+pub async fn set_brightness_cmd(app: AppHandle, value: u8) -> Result<AppSnapshot, String> {
+    set_level_internal(
+        &app,
+        VCP_BRIGHTNESS,
+        value.min(MAX_BRIGHTNESS),
+        "brightness",
+        |ex, v| ex.brightness = Some(v),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn set_contrast_cmd(app: AppHandle, value: u8) -> Result<AppSnapshot, String> {
+    set_level_internal(
+        &app,
+        VCP_CONTRAST,
+        value.min(MAX_CONTRAST),
+        "contrast",
+        |ex, v| ex.contrast = Some(v),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn set_volume_cmd(app: AppHandle, value: u8) -> Result<AppSnapshot, String> {
+    set_level_internal(
+        &app,
+        VCP_VOLUME,
+        value.min(MAX_VOLUME),
+        "volume",
+        |ex, v| ex.volume = Some(v),
+    )
+    .await
 }
 
 #[tauri::command]

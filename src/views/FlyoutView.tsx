@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, Loader2, RefreshCw } from "lucide-react";
+import { ArrowUpRight, Check, Loader2, RefreshCw, Sun } from "lucide-react";
 import {
   presetMatchesStatus,
   type AppSnapshot,
@@ -6,7 +6,7 @@ import {
   type PaneChannel,
   type SourceCode,
 } from "../types";
-import { BrightnessCapsule } from "../components/BrightnessCapsule";
+import { LevelCapsule } from "../components/LevelCapsule";
 import { LayoutThumbnail } from "../components/LayoutThumbnail";
 import { LightingCapsule } from "../components/LightingCapsule";
 import { MonitorCanvas } from "../components/MonitorCanvas";
@@ -217,8 +217,11 @@ export function FlyoutView({
 
           {/* Control Center Capsules */}
           <div className="mt-auto space-y-2.5 pt-1">
-            <BrightnessCapsule
-              brightness={extras?.brightness ?? null}
+            <LevelCapsule
+              label="Brightness"
+              icon={<Sun className="w-4 h-4" />}
+              value={extras?.brightness ?? null}
+              max={50}
               disabled={busy}
               compact
               onChange={onBrightness}

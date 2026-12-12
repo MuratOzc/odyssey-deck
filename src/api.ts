@@ -36,6 +36,10 @@ export const api = {
     invoke<AppSnapshot>("revert_status_cmd", { previous }),
   setBrightness: (value: number) =>
     invoke<AppSnapshot>("set_brightness_cmd", { value }),
+  setContrast: (value: number) =>
+    invoke<AppSnapshot>("set_contrast_cmd", { value }),
+  setVolume: (value: number) =>
+    invoke<AppSnapshot>("set_volume_cmd", { value }),
   setLightingOn: (on: boolean) =>
     invoke<AppSnapshot>("set_lighting_on_cmd", { on }),
   setLightingEffect: (effect: LightingEffect) =>

@@ -467,7 +467,7 @@ export function SettingsSheet({
                   style={{ color: "var(--text-secondary)" }}
                   className="text-xs"
                 >
-                  Safe read-only scan of known and Samsung vendor VCP registers (0xE0–0xFE).
+                  Read-only scan of the known codes and the whole Samsung vendor range (0xE0–0xFF).
                 </p>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {debugEntries && (

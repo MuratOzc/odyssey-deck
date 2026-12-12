@@ -143,7 +143,7 @@ function demo(real, { theme, state, lighting, brightness }) {
   return {
     ...real,
     status: STATES[state],
-    extras: { brightness, lighting },
+    extras: { brightness, contrast: 38, volume: 24, lighting },
     config: { ...real.config, theme, presets, inputAliases: aliases },
     lastError: null,
     busy: false,
