@@ -248,14 +248,13 @@ meanings are unknown. What's been seen:
 
 - `F3` is response time. It is **write-only** (a read gets no answer), which is why watching
   the readable codes never found it: `00`, `01`, `02` are what Samsung Display Manager sends for
-  its three response-time values. Which is Standard, Faster and Extreme has not been checked
-  against the menu; the app assumes that order. The menu greys response time out while
+  its three response-time values. They are Standard, Faster and Extreme in that order, confirmed
+  against the menu. The menu greys response time out while
   Adaptive-Sync is on.
 - `EF` is the Virtual Aim Point's position, one axis per message: bit 13 clear carries x, bit 13
   set carries y, and successive reads alternate between the two (`0x04EA`, `0x2155` = x 1258,
   y 341). The monitor clamps x to 852-1664 and y to 239-443, found by writing `0x0000` /
-  `0x2000` and `0x1FFF` / `0x3FFF` and reading back. Which way each axis runs on screen has not
-  been checked.
+  `0x2000` and `0x1FFF` / `0x3FFF` and reading back. x grows to the right and y grows downwards.
 - `EE` nudges the aim point: Samsung Display Manager writes `04` to begin, `00`-`03` for the
   four directions and `05` to end. Reading it returns a repeating set of four words instead.
 - `ED` is Virtual Aim Point, read and write: `00` off, `01` blue, `02` red, `03` yellow, `04`-`06`
