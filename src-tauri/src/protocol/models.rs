@@ -265,12 +265,6 @@ pub struct LightingStatus {
     pub colour: Option<u8>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AimPosition {
-    pub x: u16,
-    pub y: u16,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MonitorExtras {
@@ -281,7 +275,6 @@ pub struct MonitorExtras {
     pub picture_mode: Option<u8>,
     pub colour_tone: Option<u8>,
     pub aim_point: Option<u8>,
-    pub aim_position: Option<AimPosition>,
     pub screen_size: Option<u8>,
     pub black_equalizer: Option<u8>,
     pub eye_saver: Option<u8>,
@@ -303,7 +296,6 @@ impl MonitorExtras {
             picture_mode: self.picture_mode.or(previous.picture_mode),
             colour_tone: self.colour_tone.or(previous.colour_tone),
             aim_point: self.aim_point.or(previous.aim_point),
-            aim_position: self.aim_position.or(previous.aim_position),
             screen_size: self.screen_size.or(previous.screen_size),
             black_equalizer: self.black_equalizer.or(previous.black_equalizer),
             eye_saver: self.eye_saver.or(previous.eye_saver),
@@ -366,7 +358,6 @@ pub const VCP_PICTURE_MODE: u8 = 0x2D;
 pub const VCP_BLACK_EQUALIZER: u8 = 0x2F;
 pub const VCP_SCREEN_SIZE: u8 = 0xDB;
 pub const VCP_AIM_POINT: u8 = 0xED;
-pub const VCP_AIM_POSITION: u8 = 0xEF;
 pub const VCP_ADAPTIVE_SYNC: u8 = 0xF2;
 pub const VCP_RESPONSE_TIME: u8 = 0xF3;
 pub const VCP_SHARPNESS: u8 = 0x87;
@@ -412,9 +403,6 @@ pub const AIM_POINTS: [&str; 7] = [
 ];
 pub const AIM_POINT_RESET_POSITION: u8 = 7;
 // EF carries one axis per write or read: bit 13 clear = x, set = y. The monitor clamps to these.
-pub const AIM_Y_FLAG: u16 = 0x2000;
-pub const AIM_X_RANGE: (u16, u16) = (852, 1664);
-pub const AIM_Y_RANGE: (u16, u16) = (239, 443);
 pub const MAX_RESPONSE_TIME: u8 = 2;
 pub const SCREEN_SIZES: [&str; 10] = [
     "Auto",

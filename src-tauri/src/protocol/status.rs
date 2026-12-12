@@ -267,27 +267,8 @@ where
         .await
         .map(|v| (v & 0xFF) as u8)
         .filter(|&v| (v as usize) < SCREEN_SIZES.len());
-    let mut aim_x = None;
-    let mut aim_y = None;
-    for _ in 0..2 {
-        if let Some(v) = read_vcp(VCP_AIM_POSITION).await {
-            if v & 0xFF == 0xFD {
-                break;
-            }
-            if v & AIM_Y_FLAG != 0 {
-                aim_y = Some(v & !AIM_Y_FLAG);
-            } else {
-                aim_x = Some(v);
-            }
-        }
-    }
-    let aim_position = match (aim_x, aim_y) {
-        (Some(x), Some(y)) => Some(AimPosition { x, y }),
-        _ => None,
-    };
     MonitorExtras {
         picture_mode,
-        aim_position,
         aim_point,
         screen_size,
         colour_tone,

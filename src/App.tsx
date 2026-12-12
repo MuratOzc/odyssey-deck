@@ -246,9 +246,6 @@ export function App() {
       .then(() => setResponseTime(value))
       .catch(() => {});
   };
-  const handleAimPosition = (x: number, y: number) => {
-    void api.setAimPosition(x, y).then(setSnapshot).catch(() => {});
-  };
   const handleAimPoint = (value: number) => {
     void api.setAimPoint(value).then(setSnapshot).catch(() => {});
   };
@@ -343,7 +340,6 @@ export function App() {
       onBlackEqualizer={handleBlackEqualizer}
       onEyeSaver={handleEyeSaver}
       onAimPoint={handleAimPoint}
-      onAimPosition={handleAimPosition}
       responseTime={responseTime}
       onResponseTime={handleResponseTime}
       onScreenSize={handleScreenSize}

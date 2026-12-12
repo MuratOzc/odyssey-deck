@@ -56,8 +56,6 @@ export const api = {
     invoke<AppSnapshot>("set_black_equalizer_cmd", { value }),
   setColourTone: (tone: number) =>
     invoke<AppSnapshot>("set_colour_tone_cmd", { tone }),
-  setAimPosition: (x: number, y: number) =>
-    invoke<AppSnapshot>("set_aim_position_cmd", { x, y }),
   setResponseTime: (value: number) =>
     invoke<void>("set_response_time_cmd", { value }),
   setAimPoint: (value: number) =>
