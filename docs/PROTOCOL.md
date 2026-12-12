@@ -233,16 +233,58 @@ What other sources suggest, none of it confirmed on this monitor:
 None of these should be written without knowing what they do. No code is known that **sets** PiP
 size or position; finding one safely would mean tracing what Samsung's own software sends.
 
-## Brightness, contrast, volume and Core Lighting
+## Picture, sound and Core Lighting
 
 Brightness is the standard MCCS `10`, with a maximum of `50` on this monitor (not `100`).
-Contrast is `12` (maximum `50`) and volume is `62` (maximum `100`); both are in the capabilities
-string.
+Contrast is `12` (maximum `50`) and volume is `62` (maximum `100`).
 
-Other standard codes answer too. By the ranges a G95NC reports and what the same codes do on
-other Odyssey models, they are probably sharpness (`87`, 0-20, added in firmware 1009.2),
-picture mode (`2D`, 0-6), Black Equalizer (`2F`, 0-10) and Eye Saver (`0A`, 0-1). These haven't
-been checked against the menu here.
+The capabilities string this monitor returns (firmware 1009.2, over DisplayPort):
+
+```
+(prot(monitor)type(lcd)model(SEC)cmds(01 02 03 07 0C E3 F3)vcp(02 04 05 08 10 12 14(05 08 0B 0C) 16 18 1A 52 60(11 12 0F ) 62 87 8D CC mswhql(1)mccs_ver(2.0)asset_eep(32)mpu_ver(01))
+```
+
+It leaves out a lot: `E2`, `E3`, `E8`, the lighting codes and HDMI 3 are all missing. The
+standard codes it does list, with the ranges the monitor reports:
+
+| VCP | Meaning | Range | Notes |
+|---|---|---|---|
+| `10` | Brightness | 0-50 | |
+| `12` | Contrast | 0-50 | |
+| `14` | Colour preset | `05`, `08`, `0B`, `0C` advertised | read `01` with maximum `04` here, so the readback doesn't use the advertised values; not written |
+| `16` `18` `1A` | Red, green, blue gain | 0-100 | all read 50 at defaults |
+| `62` | Volume | 0-100 | |
+| `87` | Sharpness | 0-20 | read 10 at default |
+| `8D` | Mute | | reads `00` when not muted; the app writes `01` to mute and `00` to unmute, which is Samsung's usual convention but **not yet confirmed by ear here** |
+| `CC` | OSD language | 0-`26` | read `02` (English) |
+
+A read-only scan of `00`-`DF` found more codes answering that the string doesn't list. Current
+value and reported maximum:
+
+| VCP | Read | Max | Guess |
+|---|---|---|---|
+| `09` | `0x78` | 1 | |
+| `0A` | 0 | 2 | Eye Saver on other Samsung models |
+| `0C` | 1 | 2 | |
+| `0D`, `0F` | 3 | 6 | |
+| `23` | 2 | 3 | |
+| `25` | 4 | `0x17` | |
+| `2B` | 2 | 1 | |
+| `2C` | 1 | 1 | |
+| `2D` | 8 | 10 | picture mode on other Samsung models |
+| `2E` | 1 | 3 | |
+| `2F` | 5 | 10 | Black Equalizer on other Samsung models |
+| `B6` | 3 | 9 | display technology (MCCS: 3 = LCD) |
+| `C8` | 5 | `0x10` | display controller type |
+| `C6`, `C9` | 1 | 1 | |
+| `CA` | 2 | 2 | OSD enabled |
+| `DB` | 1 | 9 | |
+| `DC` | 8 | `0xFF` | |
+| `DF` | `0x0200` | | MCCS version 2.0 |
+
+None of the guesses has been checked against the menu. The Protocol Lab highlights codes whose
+value changed since the previous scan, so changing one setting in the menu and scanning again
+shows which code it lives on.
 
 The rear Core Lighting uses three codes that the capabilities string doesn't list, decoded in
 [genedeng-ca's notes](https://gist.github.com/genedeng-ca/5ac2fb01ed7764c4122e1d2eef354414) and

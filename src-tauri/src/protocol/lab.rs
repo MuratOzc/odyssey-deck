@@ -6,8 +6,13 @@ const NOT_APPLICABLE: u8 = 0xFD;
 pub const KNOWN_CODES: &[(u8, &str)] = &[
     (VCP_BRIGHTNESS, "Brightness"),
     (VCP_CONTRAST, "Contrast"),
+    (VCP_RED_GAIN, "Red gain"),
+    (VCP_GREEN_GAIN, "Green gain"),
+    (VCP_BLUE_GAIN, "Blue gain"),
     (VCP_MAIN_INPUT, "Main input (MCCS)"),
     (VCP_VOLUME, "Volume"),
+    (VCP_SHARPNESS, "Sharpness"),
+    (VCP_MUTE, "Mute"),
     (VCP_LAYOUT, "PBP / PiP mode and layout"),
     (VCP_PANE_SOURCES, "Pane inputs"),
     (VCP_AUDIO_SOURCE, "Audio pane"),
@@ -15,6 +20,47 @@ pub const KNOWN_CODES: &[(u8, &str)] = &[
     (VCP_LIGHTING_EFFECT, "Core Lighting effect"),
     (VCP_LIGHTING_COLOUR, "Core Lighting colour"),
 ];
+
+pub const STANDARD_CODES: &[(u8, &str)] = &[
+    (0x02, "New control value"),
+    (0x08, "Restore colour defaults"),
+    (0x09, "Undecoded"),
+    (0x0A, "Undecoded"),
+    (0x0C, "Colour temperature request"),
+    (0x0D, "Undecoded"),
+    (0x0F, "Undecoded"),
+    (0x14, "Colour preset"),
+    (0x23, "Undecoded"),
+    (0x25, "Undecoded"),
+    (0x2B, "Undecoded"),
+    (0x2C, "Undecoded"),
+    (0x2D, "Undecoded"),
+    (0x2E, "Undecoded"),
+    (0x2F, "Undecoded"),
+    (0xB0, "Settings store"),
+    (0xB6, "Display technology"),
+    (0xC6, "Application enable key"),
+    (0xC8, "Display controller"),
+    (0xC9, "Firmware level"),
+    (0xCA, "OSD"),
+    (0xCC, "OSD language"),
+    (0xD6, "Power mode"),
+    (0xDB, "Image mode"),
+    (0xDC, "Display application"),
+    (0xDF, "VCP version"),
+];
+
+pub fn describe_standard(code: u8, raw: u16) -> Option<String> {
+    let text = match code {
+        0x0A => "Eye Saver on other Samsung models; unconfirmed here".to_string(),
+        0x14 => "advertised values 05, 08, 0B, 0C".to_string(),
+        0x2D => "picture mode on other Samsung models; unconfirmed here".to_string(),
+        0x2F => "Black Equalizer on other Samsung models; unconfirmed here".to_string(),
+        0xDF => format!("MCCS {}.{}", raw >> 8, raw & 0xFF),
+        _ => return None,
+    };
+    Some(text)
+}
 
 pub fn is_known(code: u8) -> bool {
     KNOWN_CODES.iter().any(|&(c, _)| c == code)
@@ -53,6 +99,13 @@ pub fn describe_known(code: u8, raw: u16, e2: Option<u16>) -> Option<String> {
         VCP_BRIGHTNESS => level(raw, MAX_BRIGHTNESS),
         VCP_CONTRAST => level(raw, MAX_CONTRAST),
         VCP_VOLUME => level(raw, MAX_VOLUME),
+        VCP_SHARPNESS => level(raw, MAX_SHARPNESS),
+        VCP_RED_GAIN | VCP_GREEN_GAIN | VCP_BLUE_GAIN => level(raw, MAX_COLOUR_GAIN),
+        VCP_MUTE => match raw {
+            MUTE_ON => "Muted".to_string(),
+            MUTE_OFF => "Not muted".to_string(),
+            _ => "unknown".to_string(),
+        },
         VCP_MAIN_INPUT => SourceCode::from_mccs_code(raw)
             .map(|s| s.label().to_string())
             .unwrap_or_else(|| "unknown input".to_string()),

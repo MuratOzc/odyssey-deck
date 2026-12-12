@@ -51,6 +51,11 @@ export interface MonitorExtras {
   brightness: number | null;
   contrast: number | null;
   volume: number | null;
+  muted: boolean | null;
+  sharpness: number | null;
+  redGain: number | null;
+  greenGain: number | null;
+  blueGain: number | null;
   lighting: LightingStatus | null;
 }
 
@@ -115,6 +120,7 @@ export interface VcpDebugEntry {
   code: string;
   label: string;
   raw: number | null;
+  max: number | null;
   hex: string | null;
   note: string | null;
 }

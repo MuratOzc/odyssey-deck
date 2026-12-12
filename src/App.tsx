@@ -182,6 +182,12 @@ export function App() {
   const handleBrightness = levelHandler(api.setBrightness);
   const handleContrast = levelHandler(api.setContrast);
   const handleVolume = levelHandler(api.setVolume);
+  const handleSharpness = levelHandler(api.setSharpness);
+  const handleColourGain = (channel: "red" | "green" | "blue") =>
+    levelHandler((value) => api.setColourGain(channel, value));
+  const handleMute = (muted: boolean) => {
+    void api.setMuted(muted).then(setSnapshot).catch(() => {});
+  };
 
   const handleToggleLighting = (on: boolean) => {
     void api.setLightingOn(on).then(setSnapshot).catch(() => {});
@@ -253,6 +259,9 @@ export function App() {
       onBrightness={handleBrightness}
       onContrast={handleContrast}
       onVolume={handleVolume}
+      onSharpness={handleSharpness}
+      onColourGain={handleColourGain}
+      onMute={handleMute}
       onToggleLighting={handleToggleLighting}
       onLightingEffect={handleLightingEffect}
       onLightingColour={handleLightingColour}

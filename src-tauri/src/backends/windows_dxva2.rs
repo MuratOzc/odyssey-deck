@@ -172,25 +172,30 @@ impl WindowsTransport {
     }
 
     fn read_once(&mut self, code: u8) -> Option<u16> {
+        self.read_once_with_max(code).map(|(current, _)| current)
+    }
+
+    fn read_once_with_max(&mut self, code: u8) -> Option<(u16, u16)> {
         if let Some(dx) = &self.dxva2 {
             let mut current: u32 = 0;
+            let mut maximum: u32 = 0;
             let ok = unsafe {
                 GetVCPFeatureAndVCPFeatureReply(
                     dx.handle,
                     code,
                     ptr::null_mut(),
                     &mut current,
-                    ptr::null_mut(),
+                    &mut maximum,
                 )
             };
             return if ok != 0 {
-                Some((current & 0xFFFF) as u16)
+                Some(((current & 0xFFFF) as u16, (maximum & 0xFFFF) as u16))
             } else {
                 None
             };
         }
         if let Some(ch) = &mut self.nvapi_channel {
-            return ch.get(code);
+            return ch.get_with_max(code);
         }
         None
     }
@@ -259,6 +264,15 @@ impl MonitorTransport for WindowsTransport {
         }
         self.find_g95nc(true);
         self.read_once(code)
+    }
+
+    fn read_vcp_with_max(&mut self, code: u8) -> Option<(u16, Option<u16>)> {
+        self.find_g95nc(false);
+        if !self.has_connection() {
+            return None;
+        }
+        self.read_once_with_max(code)
+            .map(|(current, maximum)| (current, Some(maximum)))
     }
 
     fn write_vcp(&mut self, code: u8, value: u16) -> bool {

@@ -6,6 +6,7 @@ import {
   Download,
   Edit3,
   Loader2,
+  Focus,
   Minus,
   Plus,
   RefreshCw,
@@ -13,6 +14,7 @@ import {
   Sun,
   Trash2,
   Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import {
@@ -51,6 +53,11 @@ interface MainViewProps {
   onBrightness: (value: number) => Promise<void>;
   onContrast: (value: number) => Promise<void>;
   onVolume: (value: number) => Promise<void>;
+  onSharpness: (value: number) => Promise<void>;
+  onColourGain: (
+    channel: "red" | "green" | "blue"
+  ) => (value: number) => Promise<void>;
+  onMute: (muted: boolean) => void;
   onToggleLighting: (on: boolean) => void;
   onLightingEffect: (effect: LightingEffect) => void;
   onLightingColour: (colour: number) => void;
@@ -76,6 +83,9 @@ export function MainView({
   onBrightness,
   onContrast,
   onVolume,
+  onSharpness,
+  onColourGain,
+  onMute,
   onToggleLighting,
   onLightingEffect,
   onLightingColour,
@@ -372,6 +382,68 @@ export function MainView({
               />
             </div>
           )}
+
+          {(extras?.sharpness != null || extras?.muted != null) && (
+            <div className="grid grid-cols-2 gap-3">
+              <LevelCapsule
+                label="Sharpness"
+                icon={<Focus className="w-[17px] h-[17px]" />}
+                value={extras?.sharpness ?? null}
+                max={20}
+                disabled={busy}
+                onChange={onSharpness}
+              />
+              <button
+                type="button"
+                disabled={busy || extras?.muted == null}
+                aria-pressed={extras?.muted === true}
+                onClick={() => onMute(extras?.muted !== true)}
+                style={{
+                  background: extras?.muted
+                    ? "var(--accent-warm)"
+                    : "var(--surface-elevated)",
+                  borderColor: "var(--border-subtle)",
+                  color: extras?.muted ? "#1a1612" : "var(--text-primary)",
+                }}
+                className="h-11 rounded-full border flex items-center justify-center gap-2 text-[13px] font-semibold disabled:opacity-50"
+              >
+                {extras?.muted ? (
+                  <VolumeX className="w-[17px] h-[17px]" />
+                ) : (
+                  <Volume2 className="w-[17px] h-[17px]" />
+                )}
+                <span>{extras?.muted ? "Muted" : "Mute"}</span>
+              </button>
+            </div>
+          )}
+
+          {extras?.redGain != null &&
+            extras?.greenGain != null &&
+            extras?.blueGain != null && (
+              <div className="grid grid-cols-3 gap-3">
+                {(
+                  [
+                    ["red", "Red gain", "R", extras.redGain],
+                    ["green", "Green gain", "G", extras.greenGain],
+                    ["blue", "Blue gain", "B", extras.blueGain],
+                  ] as const
+                ).map(([channel, label, letter, value]) => (
+                  <LevelCapsule
+                    key={channel}
+                    label={label}
+                    icon={
+                      <span className="w-[17px] text-center text-[13px] font-bold">
+                        {letter}
+                      </span>
+                    }
+                    value={value}
+                    max={100}
+                    disabled={busy}
+                    onChange={onColourGain(channel)}
+                  />
+                ))}
+              </div>
+            )}
 
           {lightingExpanded && extras?.lighting && (
             <LightingDrawer

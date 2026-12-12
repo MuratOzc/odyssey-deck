@@ -271,6 +271,11 @@ pub struct MonitorExtras {
     pub brightness: Option<u8>,
     pub contrast: Option<u8>,
     pub volume: Option<u8>,
+    pub muted: Option<bool>,
+    pub sharpness: Option<u8>,
+    pub red_gain: Option<u8>,
+    pub green_gain: Option<u8>,
+    pub blue_gain: Option<u8>,
     pub lighting: Option<LightingStatus>,
 }
 
@@ -299,6 +304,7 @@ pub struct VcpDebugEntry {
     pub code: String,
     pub label: String,
     pub raw: Option<u16>,
+    pub max: Option<u16>,
     pub hex: Option<String>,
     pub note: Option<String>,
 }
@@ -313,6 +319,11 @@ pub struct OperationProgress {
 pub const VCP_BRIGHTNESS: u8 = 0x10;
 pub const VCP_CONTRAST: u8 = 0x12;
 pub const VCP_VOLUME: u8 = 0x62;
+pub const VCP_RED_GAIN: u8 = 0x16;
+pub const VCP_GREEN_GAIN: u8 = 0x18;
+pub const VCP_BLUE_GAIN: u8 = 0x1A;
+pub const VCP_SHARPNESS: u8 = 0x87;
+pub const VCP_MUTE: u8 = 0x8D;
 pub const VCP_MAIN_INPUT: u8 = 0x60;
 pub const VCP_LAYOUT: u8 = 0xE2;
 pub const VCP_PANE_SOURCES: u8 = 0xE3;
@@ -324,4 +335,8 @@ pub const VCP_LIGHTING_COLOUR: u8 = 0xFA;
 pub const MAX_BRIGHTNESS: u8 = 50;
 pub const MAX_CONTRAST: u8 = 50;
 pub const MAX_VOLUME: u8 = 100;
+pub const MAX_SHARPNESS: u8 = 20;
+pub const MAX_COLOUR_GAIN: u8 = 100;
+pub const MUTE_ON: u16 = 0x01;
+pub const MUTE_OFF: u16 = 0x00;
 pub const MAX_LIGHTING_COLOUR: u8 = 51; // 13 columns x 4 rows - 1

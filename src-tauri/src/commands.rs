@@ -472,6 +472,66 @@ pub async fn set_volume_cmd(app: AppHandle, value: u8) -> Result<AppSnapshot, St
 }
 
 #[tauri::command]
+pub async fn set_sharpness_cmd(app: AppHandle, value: u8) -> Result<AppSnapshot, String> {
+    set_level_internal(
+        &app,
+        VCP_SHARPNESS,
+        value.min(MAX_SHARPNESS),
+        "sharpness",
+        |ex, v| ex.sharpness = Some(v),
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn set_colour_gain_cmd(
+    app: AppHandle,
+    channel: String,
+    value: u8,
+) -> Result<AppSnapshot, String> {
+    let value = value.min(MAX_COLOUR_GAIN);
+    match channel.as_str() {
+        "red" => {
+            set_level_internal(&app, VCP_RED_GAIN, value, "red gain", |ex, v| {
+                ex.red_gain = Some(v)
+            })
+            .await
+        }
+        "green" => {
+            set_level_internal(&app, VCP_GREEN_GAIN, value, "green gain", |ex, v| {
+                ex.green_gain = Some(v)
+            })
+            .await
+        }
+        "blue" => {
+            set_level_internal(&app, VCP_BLUE_GAIN, value, "blue gain", |ex, v| {
+                ex.blue_gain = Some(v)
+            })
+            .await
+        }
+        _ => Err("Unknown colour channel.".into()),
+    }
+}
+
+#[tauri::command]
+pub async fn set_muted_cmd(app: AppHandle, muted: bool) -> Result<AppSnapshot, String> {
+    let state = app.state::<AppState>();
+    let ok = {
+        let mut ctrl = state.controller.lock().await;
+        ctrl.set_muted(muted)
+    };
+    if !ok {
+        return Err("The monitor didn't accept the mute change.".into());
+    }
+    if let Some(ex) = state.extras.lock().await.as_mut() {
+        ex.muted = Some(muted);
+    }
+    let snap = build_snapshot(&state).await;
+    let _ = app.emit("state-updated", &snap);
+    Ok(snap)
+}
+
+#[tauri::command]
 pub async fn set_lighting_on_cmd(app: AppHandle, on: bool) -> Result<AppSnapshot, String> {
     let state = app.state::<AppState>();
     let extras = {

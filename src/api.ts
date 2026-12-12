@@ -40,6 +40,12 @@ export const api = {
     invoke<AppSnapshot>("set_contrast_cmd", { value }),
   setVolume: (value: number) =>
     invoke<AppSnapshot>("set_volume_cmd", { value }),
+  setSharpness: (value: number) =>
+    invoke<AppSnapshot>("set_sharpness_cmd", { value }),
+  setColourGain: (channel: "red" | "green" | "blue", value: number) =>
+    invoke<AppSnapshot>("set_colour_gain_cmd", { channel, value }),
+  setMuted: (muted: boolean) =>
+    invoke<AppSnapshot>("set_muted_cmd", { muted }),
   setLightingOn: (on: boolean) =>
     invoke<AppSnapshot>("set_lighting_on_cmd", { on }),
   setLightingEffect: (effect: LightingEffect) =>

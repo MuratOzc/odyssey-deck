@@ -10,7 +10,9 @@ pub mod linux_ddcutil;
 pub mod macos_betterdisplay;
 
 use crate::protocol::models::*;
-use crate::protocol::lab::{describe_known, describe_vendor, is_known, KNOWN_CODES};
+use crate::protocol::lab::{
+    describe_known, describe_standard, describe_vendor, is_known, KNOWN_CODES, STANDARD_CODES,
+};
 use crate::protocol::status::{read_extras, read_status, PollingConfig};
 use crate::protocol::writers::{set_audio_source, set_layout, set_pane_source, LayoutTiming, VcpBus};
 
@@ -21,6 +23,9 @@ pub trait MonitorTransport: Send {
     fn polling_config(&self) -> PollingConfig;
     fn layout_timing(&self) -> LayoutTiming;
     fn read_vcp(&mut self, code: u8) -> Option<u16>;
+    fn read_vcp_with_max(&mut self, code: u8) -> Option<(u16, Option<u16>)> {
+        self.read_vcp(code).map(|current| (current, None))
+    }
     fn write_vcp(&mut self, code: u8, value: u16) -> bool;
     fn rediscover(&mut self);
     fn last_error(&self) -> Option<String>;
@@ -156,6 +161,11 @@ impl MonitorController {
         self.transport.write_vcp(code, value as u16)
     }
 
+    pub fn set_muted(&mut self, muted: bool) -> bool {
+        self.transport
+            .write_vcp(VCP_MUTE, if muted { MUTE_ON } else { MUTE_OFF })
+    }
+
     pub fn set_lighting_on(&mut self, on: bool) -> bool {
         self.transport
             .write_vcp(VCP_LIGHTING_SOURCE, if on { 0x01 } else { 0x00 })
@@ -174,36 +184,49 @@ impl MonitorController {
     }
 
     pub fn probe_debug_vcps(&mut self) -> Vec<VcpDebugEntry> {
-        let known: Vec<(u8, &str, Option<u16>)> = KNOWN_CODES
+        let mut codes: Vec<(u8, &str, bool)> = KNOWN_CODES
             .iter()
-            .map(|&(code, label)| (code, label, self.transport.read_vcp(code)))
+            .map(|&(code, label)| (code, label, true))
             .collect();
-        let e2 = known
-            .iter()
-            .find(|(code, _, _)| *code == VCP_LAYOUT)
-            .and_then(|(_, _, raw)| *raw);
+        codes.extend(STANDARD_CODES.iter().map(|&(code, label)| (code, label, false)));
+        codes.extend(
+            (0xE0..=0xFFu8)
+                .filter(|&c| !is_known(c))
+                .map(|c| (c, "Vendor (undecoded)", false)),
+        );
 
-        let mut results: Vec<VcpDebugEntry> = known
+        let reads: Vec<(u8, &str, bool, Option<(u16, Option<u16>)>)> = codes
             .into_iter()
-            .map(|(code, label, raw)| VcpDebugEntry {
-                code: format!("0x{:02X}", code),
-                label: label.to_string(),
-                raw,
-                hex: raw.map(|v| format!("0x{:04X}", v)),
-                note: raw.and_then(|v| describe_known(code, v, e2)),
+            .map(|(code, label, known)| (code, label, known, self.transport.read_vcp_with_max(code)))
+            .collect();
+        let e2 = reads
+            .iter()
+            .find(|(code, ..)| *code == VCP_LAYOUT)
+            .and_then(|(.., read)| read.map(|(raw, _)| raw));
+
+        let mut results: Vec<VcpDebugEntry> = reads
+            .into_iter()
+            .map(|(code, label, known, read)| {
+                let raw = read.map(|(raw, _)| raw);
+                VcpDebugEntry {
+                    code: format!("0x{:02X}", code),
+                    label: label.to_string(),
+                    raw,
+                    max: read.and_then(|(_, max)| max),
+                    hex: raw.map(|v| format!("0x{:04X}", v)),
+                    note: raw.and_then(|v| {
+                        if known {
+                            describe_known(code, v, e2)
+                        } else if code >= 0xE0 {
+                            describe_vendor(code, v)
+                        } else {
+                            describe_standard(code, v)
+                        }
+                    }),
+                }
             })
             .collect();
-
-        for code in (0xE0..=0xFFu8).filter(|&c| !is_known(c)) {
-            let raw = self.transport.read_vcp(code);
-            results.push(VcpDebugEntry {
-                code: format!("0x{:02X}", code),
-                label: "Vendor (undecoded)".to_string(),
-                raw,
-                hex: raw.map(|v| format!("0x{:04X}", v)),
-                note: raw.and_then(|v| describe_vendor(code, v)),
-            });
-        }
+        results.sort_by(|a, b| a.code.cmp(&b.code));
         results
     }
 }

@@ -262,6 +262,10 @@ impl NvApiChannel {
     }
 
     pub fn get(&mut self, code: u8) -> Option<u16> {
+        self.get_with_max(code).map(|(current, _)| current)
+    }
+
+    pub fn get_with_max(&mut self, code: u8) -> Option<(u16, u16)> {
         for _ in 0..READ_ATTEMPTS {
             if !self.send(&encode_get_vcp(code)) {
                 continue;
@@ -271,7 +275,7 @@ impl NvApiChannel {
                 continue;
             }
             match decode_vcp_reply(&reply, code) {
-                VcpReply::Value { current, .. } => return Some(current),
+                VcpReply::Value { current, maximum } => return Some((current, maximum)),
                 VcpReply::Unsupported => return None,
                 VcpReply::Invalid => {}
             }

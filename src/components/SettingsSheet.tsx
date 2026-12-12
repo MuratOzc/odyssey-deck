@@ -39,6 +39,13 @@ export function SettingsSheet({
   const [aliasesDirty, setAliasesDirty] = useState(false);
   const [autostart, setAutostart] = useState(false);
   const [debugEntries, setDebugEntries] = useState<VcpDebugEntry[] | null>(null);
+  const [previousEntries, setPreviousEntries] = useState<VcpDebugEntry[] | null>(
+    null
+  );
+  const previousHex = (code: string) =>
+    previousEntries?.find((e) => e.code === code)?.hex ?? null;
+  const changed = (row: VcpDebugEntry) =>
+    previousEntries !== null && previousHex(row.code) !== row.hex;
   const [scanning, setScanning] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -71,6 +78,7 @@ export function SettingsSheet({
     setScanning(true);
     try {
       const entries = await api.probeDebugVcps();
+      setPreviousEntries(debugEntries);
       setDebugEntries(entries);
     } finally {
       setScanning(false);
@@ -86,7 +94,11 @@ export function SettingsSheet({
       `---`,
       ...debugEntries.map(
         (e) =>
-          `${e.code}  ${e.label.padEnd(28)}  ${e.hex ?? "----"}  ${e.note ?? ""}`
+          `${e.code}  ${e.label.padEnd(28)}  ${e.hex ?? "----"}  max ${
+            e.max != null ? e.max : "-"
+          }  ${changed(e) ? `was ${previousHex(e.code) ?? "----"}  ` : ""}${
+            e.note ?? ""
+          }`
       ),
     ].join("\n");
     await navigator.clipboard.writeText(text);
@@ -467,7 +479,7 @@ export function SettingsSheet({
                   style={{ color: "var(--text-secondary)" }}
                   className="text-xs"
                 >
-                  Read-only scan of the known codes and the whole Samsung vendor range (0xE0–0xFF).
+                  Read-only scan of every code the monitor answers. Scan again after changing a setting in the monitor menu and the codes that moved are highlighted.
                 </p>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {debugEntries && (
@@ -528,12 +540,20 @@ export function SettingsSheet({
                         <th className="px-3 py-2">VCP</th>
                         <th className="px-3 py-2 font-sans">Register</th>
                         <th className="px-3 py-2">Hex</th>
+                        <th className="px-3 py-2">Max</th>
                         <th className="px-3 py-2">Decoded</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-subtle)] select-text">
                       {debugEntries.map((row) => (
-                        <tr key={row.code}>
+                        <tr
+                          key={row.code}
+                          style={
+                            changed(row)
+                              ? { background: "var(--accent-warm-soft)" }
+                              : undefined
+                          }
+                        >
                           <td
                             style={{ color: "var(--text-primary)" }}
                             className="px-3 py-1.5 font-semibold"
@@ -556,6 +576,17 @@ export function SettingsSheet({
                             style={{ color: "var(--text-muted)" }}
                             className="px-3 py-1.5"
                           >
+                            {row.max ?? ""}
+                          </td>
+                          <td
+                            style={{ color: "var(--text-muted)" }}
+                            className="px-3 py-1.5"
+                          >
+                            {changed(row)
+                              ? `was ${previousHex(row.code) ?? "—"}${
+                                  row.note ? " · " : ""
+                                }`
+                              : ""}
                             {row.note ?? ""}
                           </td>
                         </tr>

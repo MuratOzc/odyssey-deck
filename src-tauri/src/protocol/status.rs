@@ -204,11 +204,15 @@ where
         }
         None => None,
     };
-    let mut level = Vec::with_capacity(3);
+    let mut level = Vec::with_capacity(7);
     for (code, max) in [
         (VCP_BRIGHTNESS, MAX_BRIGHTNESS),
         (VCP_CONTRAST, MAX_CONTRAST),
         (VCP_VOLUME, MAX_VOLUME),
+        (VCP_SHARPNESS, MAX_SHARPNESS),
+        (VCP_RED_GAIN, MAX_COLOUR_GAIN),
+        (VCP_GREEN_GAIN, MAX_COLOUR_GAIN),
+        (VCP_BLUE_GAIN, MAX_COLOUR_GAIN),
     ] {
         level.push(
             read_vcp(code)
@@ -217,10 +221,20 @@ where
                 .filter(|&v| v <= max),
         );
     }
+    let muted = read_vcp(VCP_MUTE).await.and_then(|v| match v {
+        MUTE_ON => Some(true),
+        MUTE_OFF => Some(false),
+        _ => None,
+    });
     MonitorExtras {
         brightness: level[0],
         contrast: level[1],
         volume: level[2],
+        muted,
+        sharpness: level[3],
+        red_gain: level[4],
+        green_gain: level[5],
+        blue_gain: level[6],
         lighting,
     }
 }
