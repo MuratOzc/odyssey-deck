@@ -2,60 +2,59 @@ import { useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   AlertCircle,
-  Contrast,
+  ArrowLeftRight,
+  Bookmark,
   Download,
   Edit3,
-  Loader2,
-  Activity,
-  ArrowLeftRight,
-  ChevronDown,
-  Crosshair,
-  Eye,
-  Focus,
-  Gauge,
+  Gamepad2,
   Image as ImageIcon,
+  Lightbulb,
+  Loader2,
   Minus,
-  Moon,
   Plus,
   RefreshCw,
-  Scaling,
   Settings,
-  Sun,
-  Thermometer,
   Trash2,
-  Volume2,
-  VolumeX,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import {
   isThreeWayLayout,
-  AIM_POINTS,
-  AIM_POINT_RESET_POSITION,
-  RESPONSE_TIMES,
-  COLOUR_TONES,
-  SCREEN_SIZES,
-  PICTURE_MODES,
   presetMatchesStatus,
   type AppConfig,
   type AppSnapshot,
   type InputAlias,
   type Layout,
-  type LightingEffect,
   type PaneChannel,
   type Preset,
   type SourceCode,
 } from "../types";
-import { LevelCapsule } from "../components/LevelCapsule";
 import { LayoutSelector } from "../components/LayoutSelector";
 import { LayoutThumbnail } from "../components/LayoutThumbnail";
-import { LightingCapsule, LightingDrawer } from "../components/LightingCapsule";
 import { MonitorCanvas } from "../components/MonitorCanvas";
 import { PresetModal } from "../components/PresetModal";
 import { SafetyBanner } from "../components/SafetyBanner";
 import { SettingsSheet } from "../components/SettingsSheet";
+import {
+  GameTab,
+  PictureTab,
+  SoundLightingTab,
+  type ControlHandlers,
+} from "./ControlTabs";
 import { useUpdater } from "../updater";
 
-interface MainViewProps {
+type TabId = "presets" | "picture" | "game" | "sound";
+
+const TABS: { id: TabId; label: string; Icon: LucideIcon }[] = [
+  { id: "presets", label: "Presets", Icon: Bookmark },
+  { id: "picture", label: "Picture", Icon: ImageIcon },
+  { id: "game", label: "Game", Icon: Gamepad2 },
+  { id: "sound", label: "Sound & Lighting", Icon: Lightbulb },
+];
+
+const TAB_STORAGE_KEY = "odyssey-deck.tab";
+
+interface MainViewProps extends ControlHandlers {
   snapshot: AppSnapshot;
   progressStep: string | null;
   safetySeconds: number | null;
@@ -67,29 +66,8 @@ interface MainViewProps {
   onApplyPreset: (id: string) => void;
   onSavePreset: (preset: Preset) => void;
   onDeletePreset: (id: string) => void;
-  onBrightness: (value: number) => Promise<void>;
-  onContrast: (value: number) => Promise<void>;
   onSwapPanes: () => void;
   onPipInset: (change: { size?: number; position?: number }) => void;
-  onVolume: (value: number) => Promise<void>;
-  onSharpness: (value: number) => Promise<void>;
-  onColourGain: (
-    channel: "red" | "green" | "blue"
-  ) => (value: number) => Promise<void>;
-  onMute: (muted: boolean) => void;
-  onBlackEqualizer: (value: number) => Promise<void>;
-  onEyeSaver: (level: number) => void;
-  onAimPoint: (value: number) => void;
-  responseTime: number | null;
-  onResponseTime: (value: number) => void;
-  onScreenSize: (value: number) => void;
-  onColourTone: (tone: number) => void;
-  onAdaptiveSync: (on: boolean) => void;
-  onPictureMode: (mode: number) => void;
-  levelsPending: boolean;
-  onToggleLighting: (on: boolean) => void;
-  onLightingEffect: (effect: LightingEffect) => void;
-  onLightingColour: (colour: number) => void;
   onUpdateAliases: (aliases: Record<SourceCode, InputAlias>) => void;
   onSaveSettings: (cfg: AppConfig) => void;
   onKeepSafety: () => void;
@@ -109,35 +87,23 @@ export function MainView({
   onApplyPreset,
   onSavePreset,
   onDeletePreset,
-  onBrightness,
-  onContrast,
   onSwapPanes,
   onPipInset,
-  onVolume,
-  onSharpness,
-  onColourGain,
-  onMute,
-  onBlackEqualizer,
-  onEyeSaver,
-  onAimPoint,
-  responseTime,
-  onResponseTime,
-  onScreenSize,
-  onColourTone,
-  onAdaptiveSync,
-  onPictureMode,
-  levelsPending,
-  onToggleLighting,
-  onLightingEffect,
-  onLightingColour,
   onUpdateAliases,
   onSaveSettings,
   onKeepSafety,
   onRevertSafety,
   onClearError,
+  ...controls
 }: MainViewProps) {
-  const [lightingExpanded, setLightingExpanded] = useState(false);
-  const [pictureExpanded, setPictureExpanded] = useState(false);
+  const [tab, setTab] = useState<TabId>(() => {
+    const saved = localStorage.getItem(TAB_STORAGE_KEY);
+    return TABS.some((t) => t.id === saved) ? (saved as TabId) : "picture";
+  });
+  const selectTab = (id: TabId) => {
+    setTab(id);
+    localStorage.setItem(TAB_STORAGE_KEY, id);
+  };
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editingPreset, setEditingPreset] = useState<Preset | null | undefined>(
     undefined
@@ -466,445 +432,53 @@ export function MainView({
           )}
         </section>
 
-        {/* 3. Control Center Capsules: Brightness + Core Lighting */}
-        <section className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-3">
-            <LevelCapsule
-              label="Brightness"
-                pending={levelsPending}
-              icon={<Sun className="w-[17px] h-[17px]" />}
-              value={extras?.brightness ?? null}
-              max={50}
-              disabled={busy}
-              onChange={onBrightness}
-            />
-            <LightingCapsule
-              lighting={extras?.lighting ?? null}
-              busy={busy}
-              expanded={lightingExpanded}
-              onExpandToggle={() => setLightingExpanded((v) => !v)}
-              onToggle={onToggleLighting}
-            />
-          </div>
-
-          {(extras?.contrast != null || extras?.volume != null) && (
-            <div className="grid grid-cols-2 gap-3">
-              <LevelCapsule
-                label="Contrast"
-                pending={levelsPending}
-                icon={<Contrast className="w-[17px] h-[17px]" />}
-                value={extras?.contrast ?? null}
-                max={50}
-                disabled={busy}
-                onChange={onContrast}
-              />
-              <LevelCapsule
-                label="Volume"
-                icon={<Volume2 className="w-[17px] h-[17px]" />}
-                value={extras?.volume ?? null}
-                max={100}
-                disabled={busy}
-                onChange={onVolume}
-              />
-            </div>
-          )}
-
-          {extras && extras.pictureMode == null && status?.layout !== "OFF" && (
-            <div
-              style={{
-                background: "var(--surface-elevated)",
-                borderColor: "var(--border-subtle)",
-                color: "var(--text-muted)",
-              }}
-              className="h-11 rounded-full border flex items-center gap-2.5 px-4 text-[13px] font-medium opacity-70"
-            >
-              <ImageIcon className="w-[17px] h-[17px]" />
-              <span>Picture Mode is locked by the monitor in split and PiP layouts</span>
-            </div>
-          )}
-
-          {extras?.pictureMode != null && (
-            <div
-              style={{
-                background: "var(--surface-elevated)",
-                borderColor: "var(--border-subtle)",
-              }}
-              className={`border ${
-                pictureExpanded ? "rounded-2xl" : "rounded-full"
-              }`}
-            >
-              <button
-                type="button"
-                aria-expanded={pictureExpanded}
-                onClick={() => setPictureExpanded((v) => !v)}
-                style={{ color: "var(--text-primary)" }}
-                className="w-full h-11 flex items-center gap-2.5 px-4 text-[13px] font-semibold cursor-pointer"
-              >
-                <ImageIcon className="w-[17px] h-[17px]" />
-                <span>{PICTURE_MODES[extras.pictureMode]}</span>
-                <span
-                  style={{ color: "var(--text-muted)" }}
-                  className="font-medium"
-                >
-                  Picture Mode
-                </span>
-                <ChevronDown
-                  style={{ color: "var(--text-muted)" }}
-                  className={`ml-auto w-4 h-4 transition-transform ${
-                    pictureExpanded ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-              {pictureExpanded && (
-                <div className="px-4 pb-4 pt-1 flex flex-wrap gap-1.5">
-                  {PICTURE_MODES.map((name, index) => {
-                    const active = extras.pictureMode === index;
-                    return (
-                      <button
-                        key={name}
-                        type="button"
-                        disabled={busy}
-                        onClick={() => onPictureMode(index)}
-                        style={{
-                          background: active
-                            ? "var(--inv-bg)"
-                            : "var(--surface-control)",
-                          color: active
-                            ? "var(--inv-text)"
-                            : "var(--text-secondary)",
-                        }}
-                        className="px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer disabled:opacity-45"
-                      >
-                        {name}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          {(extras?.blackEqualizer != null || extras?.adaptiveSync != null) && (
-            <div className="grid grid-cols-2 gap-3">
-              <LevelCapsule
-                label="Black Equalizer"
-                pending={levelsPending}
-                icon={<Moon className="w-[17px] h-[17px]" />}
-                value={extras?.blackEqualizer ?? null}
-                max={10}
-                disabled={busy}
-                onChange={onBlackEqualizer}
-              />
-              <button
-                type="button"
-                disabled={busy || extras?.adaptiveSync == null}
-                aria-pressed={extras?.adaptiveSync === true}
-                onClick={() => onAdaptiveSync(extras?.adaptiveSync !== true)}
-                style={{
-                  background: extras?.adaptiveSync
-                    ? "var(--accent-warm)"
-                    : "var(--surface-elevated)",
-                  borderColor: "var(--border-subtle)",
-                  color: extras?.adaptiveSync ? "#1a1612" : "var(--text-primary)",
-                }}
-                className="h-11 rounded-full border flex items-center justify-center gap-2 text-[13px] font-semibold disabled:opacity-50"
-              >
-                <Activity className="w-[17px] h-[17px]" />
-                <span>
-                  Adaptive-Sync {extras?.adaptiveSync ? "On" : "Off"}
-                </span>
-              </button>
-            </div>
-          )}
-
-          {extras?.eyeSaver != null && (
-            <div
-              style={{
-                background: "var(--surface-elevated)",
-                borderColor: "var(--border-subtle)",
-                color: "var(--text-primary)",
-              }}
-              className="h-11 rounded-full border flex items-center gap-2.5 px-4 text-[13px] font-semibold"
-            >
-              <Eye className="w-[17px] h-[17px]" />
-              <span>Eye Saver</span>
-              <div className="ml-auto flex gap-1.5">
-                {["Off", "Low", "High"].map((name, index) => {
-                  const active = extras.eyeSaver === index;
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onEyeSaver(index)}
-                      style={{
-                        background: active
-                          ? "var(--inv-bg)"
-                          : "var(--surface-control)",
-                        color: active
-                          ? "var(--inv-text)"
-                          : "var(--text-secondary)",
-                      }}
-                      className="px-3 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
-                    >
-                      {name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {extras?.colourTone != null && (
-            <div
-              style={{
-                background: "var(--surface-elevated)",
-                borderColor: "var(--border-subtle)",
-                color: "var(--text-primary)",
-              }}
-              className="h-11 rounded-full border flex items-center gap-2.5 px-4 text-[13px] font-semibold"
-            >
-              <Thermometer className="w-[17px] h-[17px]" />
-              <span>Colour Tone</span>
-              <div className="ml-auto flex gap-1.5">
-                {COLOUR_TONES.map((name, index) => {
-                  const active = extras.colourTone === index;
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onColourTone(index)}
-                      style={{
-                        background: active
-                          ? "var(--inv-bg)"
-                          : "var(--surface-control)",
-                        color: active
-                          ? "var(--inv-text)"
-                          : "var(--text-secondary)",
-                      }}
-                      className="px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
-                    >
-                      {name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
+        <section className="space-y-4">
           <div
-            style={{
-              background: "var(--surface-elevated)",
-              borderColor: "var(--border-subtle)",
-              color: "var(--text-primary)",
-            }}
-            className="h-11 rounded-full border flex items-center gap-2.5 px-4 text-[13px] font-semibold"
+            role="tablist"
+            style={{ background: "var(--surface-control)" }}
+            className="w-fit mx-auto p-1 rounded-full flex gap-0.5"
           >
-            <Gauge className="w-[17px] h-[17px]" />
-            <span>Response Time</span>
-            <div className="ml-auto flex gap-1.5">
-              {RESPONSE_TIMES.map((name, index) => {
-                const active = responseTime === index;
-                return (
-                  <button
-                    key={name}
-                    type="button"
-                    disabled={busy || extras?.adaptiveSync === true}
-                    title={
-                      extras?.adaptiveSync
-                        ? "Turn Adaptive-Sync off to change response time"
-                        : undefined
-                    }
-                    onClick={() => onResponseTime(index)}
-                    style={{
-                      background: active
-                        ? "var(--inv-bg)"
-                        : "var(--surface-control)",
-                      color: active
-                        ? "var(--inv-text)"
-                        : "var(--text-secondary)",
-                    }}
-                    className="px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
-                  >
-                    {name}
-                  </button>
-                );
-              })}
-            </div>
+            {TABS.map(({ id, label, Icon }) => {
+              const active = tab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => selectTab(id)}
+                  style={{
+                    background: active ? "var(--surface-window)" : "transparent",
+                    color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                    boxShadow: active ? "var(--specular-top)" : undefined,
+                  }}
+                  className="h-7 px-3.5 rounded-full flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer hover:text-[var(--text-primary)]"
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {label}
+                </button>
+              );
+            })}
           </div>
 
-          {extras?.aimPoint != null && (
-            <div
-              style={{
-                background: "var(--surface-elevated)",
-                borderColor: "var(--border-subtle)",
-                color: "var(--text-primary)",
-              }}
-              className="rounded-2xl border px-4 py-3 space-y-2.5 text-[13px] font-semibold"
-            >
-              <div className="flex items-center gap-2.5">
-                <Crosshair className="w-[17px] h-[17px]" />
-                <span>Virtual Aim Point</span>
-                <button
-                  type="button"
-                  disabled={busy || extras.aimPoint === 0}
-                  onClick={() => onAimPoint(AIM_POINT_RESET_POSITION)}
-                  style={{
-                    background: "var(--surface-control)",
-                    color: "var(--text-secondary)",
-                  }}
-                  className="ml-auto px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
-                >
-                  Reset Position
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {AIM_POINTS.map((name, index) => {
-                  const active = extras.aimPoint === index;
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onAimPoint(index)}
-                      style={{
-                        background: active
-                          ? "var(--inv-bg)"
-                          : "var(--surface-control)",
-                        color: active
-                          ? "var(--inv-text)"
-                          : "var(--text-secondary)",
-                      }}
-                      className="px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
-                    >
-                      {name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          {tab === "picture" && (
+            <PictureTab extras={extras} status={status} busy={busy} {...controls} />
           )}
-
-          {extras?.screenSize != null && (
-            <div
-              style={{
-                background: "var(--surface-elevated)",
-                borderColor: "var(--border-subtle)",
-                color: "var(--text-primary)",
-              }}
-              className="rounded-2xl border px-4 py-3 space-y-2.5 text-[13px] font-semibold"
-            >
-              <div className="flex items-center gap-2.5">
-                <Scaling className="w-[17px] h-[17px]" />
-                <span>Screen Size</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {SCREEN_SIZES.map((name, index) => {
-                  const active = extras.screenSize === index;
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onScreenSize(index)}
-                      style={{
-                        background: active
-                          ? "var(--inv-bg)"
-                          : "var(--surface-control)",
-                        color: active
-                          ? "var(--inv-text)"
-                          : "var(--text-secondary)",
-                      }}
-                      className="px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
-                    >
-                      {name}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          {tab === "game" && (
+            <GameTab extras={extras} status={status} busy={busy} {...controls} />
           )}
-
-          {(extras?.sharpness != null || extras?.muted != null) && (
-            <div className="grid grid-cols-2 gap-3">
-              <LevelCapsule
-                label="Sharpness"
-                pending={levelsPending}
-                icon={<Focus className="w-[17px] h-[17px]" />}
-                value={extras?.sharpness ?? null}
-                max={20}
-                disabled={busy}
-                onChange={onSharpness}
-              />
-              <button
-                type="button"
-                disabled={busy || extras?.muted == null}
-                aria-pressed={extras?.muted === true}
-                onClick={() => onMute(extras?.muted !== true)}
-                style={{
-                  background: extras?.muted
-                    ? "var(--accent-warm)"
-                    : "var(--surface-elevated)",
-                  borderColor: "var(--border-subtle)",
-                  color: extras?.muted ? "#1a1612" : "var(--text-primary)",
-                }}
-                className="h-11 rounded-full border flex items-center justify-center gap-2 text-[13px] font-semibold disabled:opacity-50"
-              >
-                {extras?.muted ? (
-                  <VolumeX className="w-[17px] h-[17px]" />
-                ) : (
-                  <Volume2 className="w-[17px] h-[17px]" />
-                )}
-                <span>{extras?.muted ? "Muted" : "Mute"}</span>
-              </button>
-            </div>
-          )}
-
-          {extras?.redGain != null &&
-            extras?.greenGain != null &&
-            extras?.blueGain != null && (
-              <div className="grid grid-cols-3 gap-3">
-                {(
-                  [
-                    ["red", "Red gain", "R", extras.redGain],
-                    ["green", "Green gain", "G", extras.greenGain],
-                    ["blue", "Blue gain", "B", extras.blueGain],
-                  ] as const
-                ).map(([channel, label, letter, value]) => (
-                  <LevelCapsule
-                    key={channel}
-                    label={label}
-                pending={levelsPending}
-                    icon={
-                      <span className="w-[17px] text-center text-[13px] font-bold">
-                        {letter}
-                      </span>
-                    }
-                    value={value}
-                    max={100}
-                    disabled={busy}
-                    onChange={onColourGain(channel)}
-                  />
-                ))}
-              </div>
-            )}
-
-          {lightingExpanded && extras?.lighting && (
-            <LightingDrawer
-              lighting={extras.lighting}
+          {tab === "sound" && (
+            <SoundLightingTab
+              extras={extras}
+              status={status}
               busy={busy}
-              onEffect={onLightingEffect}
-              onColour={onLightingColour}
+              {...controls}
             />
           )}
         </section>
 
-        {/* 4. Calm Horizontal Presets List */}
-        <section
-          style={{ borderColor: "var(--border-subtle)" }}
-          className="pt-5 border-t space-y-2"
-        >
+        {tab === "presets" && (
+        <section className="space-y-2">
           <div className="flex items-center justify-between pb-1">
             <h2
               style={{ color: "var(--text-secondary)" }}
@@ -1032,6 +606,7 @@ export function MainView({
             </div>
           )}
         </section>
+        )}
       </main>
 
       {/* Modals */}

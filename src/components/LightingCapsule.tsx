@@ -85,10 +85,18 @@ export function LightingCapsule({
           style={{
             color: lighting ? "var(--text-primary)" : "var(--text-muted)",
           }}
-          className="text-[13px] font-medium truncate"
+          className="text-[13px] font-medium truncate shrink-0"
         >
-          {label}
+          {compact ? label : "Core Lighting"}
         </span>
+        {!compact && (
+          <span
+            style={{ color: "var(--text-muted)" }}
+            className="text-xs font-medium truncate"
+          >
+            {label}
+          </span>
+        )}
         {!compact && lighting && onExpandToggle && (
           <ChevronDown
             style={{ color: "var(--text-muted)" }}

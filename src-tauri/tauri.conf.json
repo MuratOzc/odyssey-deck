@@ -16,7 +16,7 @@
         "title": "Odyssey Deck",
         "url": "index.html?mode=main",
         "width": 680,
-        "height": 740,
+        "height": 860,
         "minWidth": 560,
         "minHeight": 580,
         "resizable": true,
