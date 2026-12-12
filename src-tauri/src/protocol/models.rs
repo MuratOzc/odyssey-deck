@@ -274,6 +274,8 @@ pub struct MonitorExtras {
     pub muted: Option<bool>,
     pub picture_mode: Option<u8>,
     pub colour_tone: Option<u8>,
+    pub aim_point: Option<u8>,
+    pub screen_size: Option<u8>,
     pub black_equalizer: Option<u8>,
     pub eye_saver: Option<u8>,
     pub adaptive_sync: Option<bool>,
@@ -293,6 +295,8 @@ impl MonitorExtras {
             muted: self.muted.or(previous.muted),
             picture_mode: self.picture_mode.or(previous.picture_mode),
             colour_tone: self.colour_tone.or(previous.colour_tone),
+            aim_point: self.aim_point.or(previous.aim_point),
+            screen_size: self.screen_size.or(previous.screen_size),
             black_equalizer: self.black_equalizer.or(previous.black_equalizer),
             eye_saver: self.eye_saver.or(previous.eye_saver),
             adaptive_sync: self.adaptive_sync.or(previous.adaptive_sync),
@@ -352,6 +356,8 @@ pub const VCP_EYE_SAVER: u8 = 0x0A;
 pub const VCP_COLOUR_TONE: u8 = 0x14;
 pub const VCP_PICTURE_MODE: u8 = 0x2D;
 pub const VCP_BLACK_EQUALIZER: u8 = 0x2F;
+pub const VCP_SCREEN_SIZE: u8 = 0xDB;
+pub const VCP_AIM_POINT: u8 = 0xED;
 pub const VCP_ADAPTIVE_SYNC: u8 = 0xF2;
 pub const VCP_SHARPNESS: u8 = 0x87;
 pub const VCP_MUTE: u8 = 0x8D;
@@ -385,6 +391,28 @@ pub const PICTURE_MODES: [&str; 10] = [
     "Custom",
 ];
 pub const COLOUR_TONES: [&str; 5] = ["Cool", "Standard", "Warm 1", "Warm 2", "Natural"];
+pub const AIM_POINTS: [&str; 7] = [
+    "Off",
+    "Blue",
+    "Red",
+    "Yellow",
+    "Blue, large",
+    "Red, large",
+    "Yellow, large",
+];
+pub const AIM_POINT_RESET_POSITION: u8 = 7;
+pub const SCREEN_SIZES: [&str; 10] = [
+    "Auto",
+    "Wide",
+    "17\" 4:3",
+    "19\" 4:3",
+    "19\" Wide 16:10",
+    "21.5\" Wide 16:9",
+    "22\" Wide 16:10",
+    "23\" Wide 16:9",
+    "27\" Wide 16:9",
+    "29\" Wide 21:9",
+];
 pub const MAX_BLACK_EQUALIZER: u8 = 10;
 pub const MAX_EYE_SAVER: u8 = 2;
 pub const MAX_SHARPNESS: u8 = 20;

@@ -246,7 +246,10 @@ A read-only scan of `E0`-`FF` found these answering besides E2, E3 and E8: `E0`,
 `FD`, `FE` (some only intermittently). `F8`-`FA` are the rear lighting (below); the others'
 meanings are unknown. What's been seen:
 
-- `ED`, `EE` and `EF` read `0x00FD` while PBP/PiP is on. While off, `ED` reads `0x0000`;
+- `ED` is Virtual Aim Point, read and write: `00` off, `01` blue, `02` red, `03` yellow, `04`-`06`
+  the same three colours large, and `07` is presumably the menu's "reset position" (the reported
+  maximum is 7; not sent). Its position on screen wasn't found.
+- `ED`, `EE` and `EF` read `0x00FD` while PBP/PiP is on. While off,
   `EE` steps through the same four words on successive reads (`0x466A`, `0x61AB`, `0x0BC6`,
   `0x2362`, maximum 3) and `EF` alternates between `0x0000` and `0x2000`. The words never
   changed with any setting, so `EE` looks like a small fixed data block read out a word at a
@@ -266,7 +269,7 @@ What other sources suggest, none of it confirmed on this monitor:
   settings the monitor disables in PBP/PiP, not mirrors of the on/off state.
 - `E4` is PC/AV mode on an Odyssey OLED G7
   ([touste/samsung-monitor-control](https://github.com/touste/samsung-monitor-control)).
-- `ED`, `EF` and `F1` were seen in Samsung Display Manager's own traffic, along with the
+- `EF` and `F1` were seen in Samsung Display Manager's own traffic, along with the
   lighting codes, so tracing that program is the way to learn what they do.
 
 None of these should be written without knowing what they do.
@@ -308,7 +311,7 @@ value and reported maximum:
 | `0C` | 1 | 2 | |
 | `0D`, `0F` | 3 | 6 | |
 | `23` | 2 | 3 | |
-| `25` | 4 | `0x17` | |
+| `25` | 4 | `0x17` | Off Timer duration in hours (1-23). Read `01`, `17`, `04` as the menu was set to 1 h, 23 h, 4 h. The on/off switch is somewhere else |
 | `2B` | 2 | 1 | |
 | `2C` | 1 | 1 | |
 | `2E` | 1 | 3 | |
@@ -316,7 +319,7 @@ value and reported maximum:
 | `C8` | 5 | `0x10` | display controller type |
 | `C6`, `C9` | 1 | 1 | |
 | `CA` | 2 | 2 | OSD enabled |
-| `DB` | 1 | 9 | |
+| `DB` | 1 | 9 | Screen size, read and write: `00` Auto, `01` Wide, `02` 17" 4:3, `03` 19" 4:3, `04` 19" Wide 16:10, `05` 21.5" Wide 16:9, `06` 22" Wide 16:10, `07` 23" Wide 16:9, `08` 27" Wide 16:9, `09` 29" Wide 21:9 (`09` by the menu's order; it was stepped past too fast to read). The readback after a write can lag by several seconds |
 | `DC` | 8 | `0xFF` | read-only mirror of picture mode (`2D`); a write is accepted but ignored |
 | `DF` | `0x0200` | | MCCS version 2.0 |
 
@@ -356,6 +359,9 @@ CoreSync). While CoreSync is on, all three are read-only; it can only be turned 
 - Whether `02` works while off with PiP remembered (it would save a mode switch).
 - What the PiP size and position writes do outside PiP.
 - What E2 values `0A`-`0F` and `20`+ do.
+- Where Local Dimming, Contrast Enhancer, PC/AV mode, Auto Source Switch+, the Off Timer's
+  on/off switch and the Eco Timer live. Each was changed in the menu while the 25 undecoded
+  codes were watched and none moved (`E4` did not follow PC/AV here).
 - Where response time and gamma live. Each was changed in the menu while every code that
   answers was being watched, and none moved, so they are not readable over DDC/CI. A write-only
   code can't be ruled out.

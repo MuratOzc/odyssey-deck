@@ -143,7 +143,7 @@ function demo(real, { theme, state, lighting, brightness }) {
   return {
     ...real,
     status: STATES[state],
-    extras: { brightness, contrast: 38, volume: 24, muted: false, pictureMode: 8, colourTone: 1, blackEqualizer: 5, eyeSaver: 0, adaptiveSync: true, sharpness: 10, redGain: 50, greenGain: 50, blueGain: 50, lighting },
+    extras: { brightness, contrast: 38, volume: 24, muted: false, pictureMode: 8, colourTone: 1, aimPoint: 0, screenSize: 1, blackEqualizer: 5, eyeSaver: 0, adaptiveSync: true, sharpness: 10, redGain: 50, greenGain: 50, blueGain: 50, lighting },
     config: { ...real.config, theme, presets, inputAliases: aliases },
     lastError: null,
     busy: false,

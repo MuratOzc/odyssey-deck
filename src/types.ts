@@ -68,6 +68,30 @@ export const COLOUR_TONES = [
   "Natural",
 ] as const;
 
+export const AIM_POINTS = [
+  "Off",
+  "Blue",
+  "Red",
+  "Yellow",
+  "Blue L",
+  "Red L",
+  "Yellow L",
+] as const;
+export const AIM_POINT_RESET_POSITION = 7;
+
+export const SCREEN_SIZES = [
+  "Auto",
+  "Wide",
+  '17" 4:3',
+  '19" 4:3',
+  '19" 16:10',
+  '21.5" 16:9',
+  '22" 16:10',
+  '23" 16:9',
+  '27" 16:9',
+  '29" 21:9',
+] as const;
+
 export interface MonitorExtras {
   brightness: number | null;
   contrast: number | null;
@@ -75,6 +99,8 @@ export interface MonitorExtras {
   muted: boolean | null;
   pictureMode: number | null;
   colourTone: number | null;
+  aimPoint: number | null;
+  screenSize: number | null;
   blackEqualizer: number | null;
   eyeSaver: number | null;
   adaptiveSync: boolean | null;

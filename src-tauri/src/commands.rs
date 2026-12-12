@@ -625,6 +625,30 @@ pub async fn set_colour_tone_cmd(app: AppHandle, tone: u8) -> Result<AppSnapshot
 }
 
 #[tauri::command]
+pub async fn set_aim_point_cmd(app: AppHandle, value: u8) -> Result<AppSnapshot, String> {
+    if value > AIM_POINT_RESET_POSITION {
+        return Err("Unknown aim point.".into());
+    }
+    set_level_internal(&app, VCP_AIM_POINT, value, "Virtual Aim Point", |ex, v| {
+        if v != AIM_POINT_RESET_POSITION {
+            ex.aim_point = Some(v);
+        }
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn set_screen_size_cmd(app: AppHandle, value: u8) -> Result<AppSnapshot, String> {
+    if value as usize >= SCREEN_SIZES.len() {
+        return Err("Unknown screen size.".into());
+    }
+    set_level_internal(&app, VCP_SCREEN_SIZE, value, "screen size", |ex, v| {
+        ex.screen_size = Some(v)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn set_eye_saver_cmd(app: AppHandle, level: u8) -> Result<AppSnapshot, String> {
     let state = app.state::<AppState>();
     let level = level.min(MAX_EYE_SAVER);

@@ -190,6 +190,8 @@ impl MonitorController {
             black_equalizer: read(VCP_BLACK_EQUALIZER, MAX_BLACK_EQUALIZER),
             eye_saver: None,
             adaptive_sync: None,
+            aim_point: None,
+            screen_size: None,
             lighting: None,
         }
     }

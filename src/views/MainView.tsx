@@ -9,6 +9,7 @@ import {
   Activity,
   ArrowLeftRight,
   ChevronDown,
+  Crosshair,
   Eye,
   Focus,
   Image as ImageIcon,
@@ -16,6 +17,7 @@ import {
   Moon,
   Plus,
   RefreshCw,
+  Scaling,
   Settings,
   Sun,
   Thermometer,
@@ -26,7 +28,10 @@ import {
 } from "lucide-react";
 import {
   isThreeWayLayout,
+  AIM_POINTS,
+  AIM_POINT_RESET_POSITION,
   COLOUR_TONES,
+  SCREEN_SIZES,
   PICTURE_MODES,
   presetMatchesStatus,
   type AppConfig,
@@ -72,6 +77,8 @@ interface MainViewProps {
   onMute: (muted: boolean) => void;
   onBlackEqualizer: (value: number) => Promise<void>;
   onEyeSaver: (level: number) => void;
+  onAimPoint: (value: number) => void;
+  onScreenSize: (value: number) => void;
   onColourTone: (tone: number) => void;
   onAdaptiveSync: (on: boolean) => void;
   onPictureMode: (mode: number) => void;
@@ -108,6 +115,8 @@ export function MainView({
   onMute,
   onBlackEqualizer,
   onEyeSaver,
+  onAimPoint,
+  onScreenSize,
   onColourTone,
   onAdaptiveSync,
   onPictureMode,
@@ -660,6 +669,98 @@ export function MainView({
                       type="button"
                       disabled={busy}
                       onClick={() => onColourTone(index)}
+                      style={{
+                        background: active
+                          ? "var(--inv-bg)"
+                          : "var(--surface-control)",
+                        color: active
+                          ? "var(--inv-text)"
+                          : "var(--text-secondary)",
+                      }}
+                      className="px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
+                    >
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {extras?.aimPoint != null && (
+            <div
+              style={{
+                background: "var(--surface-elevated)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="rounded-2xl border px-4 py-3 space-y-2.5 text-[13px] font-semibold"
+            >
+              <div className="flex items-center gap-2.5">
+                <Crosshair className="w-[17px] h-[17px]" />
+                <span>Virtual Aim Point</span>
+                <button
+                  type="button"
+                  disabled={busy || extras.aimPoint === 0}
+                  onClick={() => onAimPoint(AIM_POINT_RESET_POSITION)}
+                  style={{
+                    background: "var(--surface-control)",
+                    color: "var(--text-secondary)",
+                  }}
+                  className="ml-auto px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
+                >
+                  Reset Position
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {AIM_POINTS.map((name, index) => {
+                  const active = extras.aimPoint === index;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onAimPoint(index)}
+                      style={{
+                        background: active
+                          ? "var(--inv-bg)"
+                          : "var(--surface-control)",
+                        color: active
+                          ? "var(--inv-text)"
+                          : "var(--text-secondary)",
+                      }}
+                      className="px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer disabled:opacity-45"
+                    >
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {extras?.screenSize != null && (
+            <div
+              style={{
+                background: "var(--surface-elevated)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="rounded-2xl border px-4 py-3 space-y-2.5 text-[13px] font-semibold"
+            >
+              <div className="flex items-center gap-2.5">
+                <Scaling className="w-[17px] h-[17px]" />
+                <span>Screen Size</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {SCREEN_SIZES.map((name, index) => {
+                  const active = extras.screenSize === index;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onScreenSize(index)}
                       style={{
                         background: active
                           ? "var(--inv-bg)"

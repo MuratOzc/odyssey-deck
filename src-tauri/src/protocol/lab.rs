@@ -13,6 +13,8 @@ pub const KNOWN_CODES: &[(u8, &str)] = &[
     (VCP_COLOUR_TONE, "Colour tone"),
     (VCP_PICTURE_MODE, "Picture mode"),
     (VCP_BLACK_EQUALIZER, "Black Equalizer"),
+    (VCP_SCREEN_SIZE, "Screen size"),
+    (VCP_AIM_POINT, "Virtual Aim Point"),
     (VCP_ADAPTIVE_SYNC, "Adaptive-Sync"),
     (VCP_MAIN_INPUT, "Main input (MCCS)"),
     (VCP_VOLUME, "Volume"),
@@ -34,7 +36,7 @@ pub const STANDARD_CODES: &[(u8, &str)] = &[
     (0x0D, "Undecoded"),
     (0x0F, "Undecoded"),
     (0x23, "Undecoded"),
-    (0x25, "Undecoded"),
+    (0x25, "Off Timer hours"),
     (0x2B, "Undecoded"),
     (0x2C, "Undecoded"),
     (0x2E, "Undecoded"),
@@ -46,7 +48,6 @@ pub const STANDARD_CODES: &[(u8, &str)] = &[
     (0xCA, "OSD"),
     (0xCC, "OSD language"),
     (0xD6, "Power mode"),
-    (0xDB, "Image mode"),
     (0xDC, "Picture mode (read-only mirror)"),
     (0xDF, "VCP version"),
 ];
@@ -105,6 +106,15 @@ pub fn describe_known(code: u8, raw: u16) -> Option<String> {
             .get(raw as usize)
             .map(|name| name.to_string())
             .unwrap_or_else(|| "unknown tone".to_string()),
+        VCP_AIM_POINT if low == NOT_APPLICABLE => "not available now".to_string(),
+        VCP_AIM_POINT => AIM_POINTS
+            .get(raw as usize)
+            .map(|name| name.to_string())
+            .unwrap_or_else(|| "unknown".to_string()),
+        VCP_SCREEN_SIZE => SCREEN_SIZES
+            .get(raw as usize)
+            .map(|name| name.to_string())
+            .unwrap_or_else(|| "unknown".to_string()),
         VCP_BLACK_EQUALIZER if low == NOT_APPLICABLE => "not available now".to_string(),
         VCP_BLACK_EQUALIZER => format!("{} of {}", low, MAX_BLACK_EQUALIZER),
         VCP_EYE_SAVER => match low {
@@ -203,7 +213,7 @@ pub fn describe_known(code: u8, raw: u16) -> Option<String> {
 fn vendor_hint(code: u8) -> Option<&'static str> {
     match code {
         0xE4 => Some("PC/AV mode on other Odyssey models; unconfirmed here"),
-        0xED | 0xEF | 0xF1 => Some("sent by Samsung Display Manager"),
+        0xEF | 0xF1 => Some("sent by Samsung Display Manager"),
         0xFE => Some("has differed between layouts"),
         _ => None,
     }
@@ -280,7 +290,7 @@ mod tests {
     #[test]
     fn vendor_codes_get_the_unavailable_marker_and_hints() {
         assert_eq!(describe_vendor(0xEE, 0x00FD).unwrap(), "not available now");
-        assert!(describe_vendor(0xED, 0x00FD).unwrap().contains("Samsung Display Manager"));
+        assert!(describe_vendor(0xEF, 0x00FD).unwrap().contains("Samsung Display Manager"));
         assert_eq!(describe_known(VCP_ADAPTIVE_SYNC, 1).unwrap(), "On");
         assert_eq!(describe_known(VCP_BLACK_EQUALIZER, 0x00FD).unwrap(), "not available now");
         assert_eq!(describe_vendor(0xE0, 0x0000), None);

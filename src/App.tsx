@@ -239,6 +239,12 @@ export function App() {
   const handleColourTone = (tone: number) => {
     void api.setColourTone(tone).then(setSnapshot).catch(() => {});
   };
+  const handleAimPoint = (value: number) => {
+    void api.setAimPoint(value).then(setSnapshot).catch(() => {});
+  };
+  const handleScreenSize = (value: number) => {
+    void api.setScreenSize(value).then(setSnapshot).catch(() => {});
+  };
   const handleEyeSaver = (level: number) => {
     void api.setEyeSaver(level).then(setSnapshot).catch(() => {});
   };
@@ -326,6 +332,8 @@ export function App() {
       onMute={handleMute}
       onBlackEqualizer={handleBlackEqualizer}
       onEyeSaver={handleEyeSaver}
+      onAimPoint={handleAimPoint}
+      onScreenSize={handleScreenSize}
       onColourTone={handleColourTone}
       onAdaptiveSync={handleAdaptiveSync}
       onPictureMode={handlePictureMode}

@@ -56,6 +56,10 @@ export const api = {
     invoke<AppSnapshot>("set_black_equalizer_cmd", { value }),
   setColourTone: (tone: number) =>
     invoke<AppSnapshot>("set_colour_tone_cmd", { tone }),
+  setAimPoint: (value: number) =>
+    invoke<AppSnapshot>("set_aim_point_cmd", { value }),
+  setScreenSize: (value: number) =>
+    invoke<AppSnapshot>("set_screen_size_cmd", { value }),
   setEyeSaver: (level: number) =>
     invoke<AppSnapshot>("set_eye_saver_cmd", { level }),
   setAdaptiveSync: (on: boolean) =>

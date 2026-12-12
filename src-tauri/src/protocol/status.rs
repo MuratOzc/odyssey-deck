@@ -259,8 +259,18 @@ where
         .await
         .map(|v| (v & 0xFF) as u8)
         .filter(|&v| (v as usize) < COLOUR_TONES.len());
+    let aim_point = read_vcp(VCP_AIM_POINT)
+        .await
+        .map(|v| (v & 0xFF) as u8)
+        .filter(|&v| (v as usize) < AIM_POINTS.len());
+    let screen_size = read_vcp(VCP_SCREEN_SIZE)
+        .await
+        .map(|v| (v & 0xFF) as u8)
+        .filter(|&v| (v as usize) < SCREEN_SIZES.len());
     MonitorExtras {
         picture_mode,
+        aim_point,
+        screen_size,
         colour_tone,
         black_equalizer,
         eye_saver,
