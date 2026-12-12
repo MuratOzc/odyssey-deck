@@ -49,8 +49,7 @@ to recognise the G95NC. The low byte is a set of bit fields:
 |---|---|---|
 | 0 | `0x01` | 1 = PBP/PiP on, 0 = off |
 | 1-3 | `0x0E` | Layout number (table below). Kept while off: it's the layout "on" will return to. |
-| 4 | `0x10` | PiP inset size: 0 = small, 1 = large. |
-| 5 | `0x20` | Unknown; never seen set. |
+| 4-5 | `0x30` | PiP inset size: `0x00` small, `0x10` large, `0x20` a third size the menu doesn't offer (not yet looked at on screen). |
 | 6-7 | `0xC0` | PiP inset position: `0x00` top left, `0x40` top right, `0x80` bottom left, `0xC0` bottom right. |
 
 The PiP bits are present in **every** layout, not just PiP.
@@ -94,9 +93,18 @@ bus is busy, so treat it as "unknown, read again".
 | `08` | Large-2 / Small-1-3 |
 | `09` | Large-3 / Small-1-2 |
 | `10` | PiP |
+| `11` `12` `13` | PiP inset size: small, large, third size |
+| `14` `15` `16` `17` | PiP inset position: top left, top right, bottom left, bottom right |
 
-These nine layouts are exactly the ones in the monitor's own menu. E2 reports a maximum of `0x7F`,
-but `0A`-`0F` and `11` and up have never been tried.
+These nine layouts are exactly the ones in the monitor's own menu.
+
+The PiP size and position writes were found by trying `11`-`1F` one at a time with PiP on and
+reading E2 back after each: `11` → `0x390F`, `12` → `0x391F`, `13` → `0x392F`, `14` → `0x392F`
+(already top left), `15` → `0x396F`, `16` → `0x39AF`, `17` → `0x39EF`. `18`-`1F` changed
+nothing. They have only been sent while PiP was on. A read straight after one of these writes
+can fail; a second later it answers.
+
+E2 reports a maximum of `0x7F`; `0A`-`0F` and `20` and up have never been tried.
 
 ### What a write does depends on the current state
 
@@ -257,8 +265,7 @@ What other sources suggest, none of it confirmed on this monitor:
 - `ED`, `EF` and `F1` were seen in Samsung Display Manager's own traffic, along with the
   lighting codes, so tracing that program is the way to learn what they do.
 
-None of these should be written without knowing what they do. No code is known that **sets** PiP
-size or position; finding one safely would mean tracing what Samsung's own software sends.
+None of these should be written without knowing what they do.
 
 ## Picture, sound and Core Lighting
 
@@ -343,11 +350,9 @@ CoreSync). While CoreSync is on, all three are read-only; it can only be turned 
 ## Still unknown
 
 - Whether `02` works while off with PiP remembered (it would save a mode switch).
-- A code that sets the PiP size and position (E2 bits 4, 6 and 7). No
-  project has one; tracing Samsung Display Manager
-  (see [mwd102/g95nc-ddc](https://github.com/mwd102/g95nc-ddc)'s `frida_vcp_trace.py`) is the
-  likely way to find it.
-- What E2 values `0A`-`0F` and `11`+ do.
+- What the third PiP inset size (`13`) looks like, and what the size and position writes do
+  outside PiP.
+- What E2 values `0A`-`0F` and `20`+ do.
 - Where response time lives (and gamma, which hasn't been looked for). Changing response time
   in the menu moved none of `0A`, `0C`, `0D`, `0F`, `14`, `23`,
   `25`, `2B`, `2C`, `2E`, `2F`, `E4`, `EB`, `ED`, `F1`, `FE`.
