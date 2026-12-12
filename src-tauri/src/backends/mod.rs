@@ -170,7 +170,7 @@ impl MonitorController {
 
     pub fn set_muted(&mut self, muted: bool) -> bool {
         self.transport
-            .write_vcp(VCP_MUTE, if muted { MUTE_ON } else { MUTE_OFF })
+            .write_vcp(VCP_MUTE, if muted { MUTE_ON } else { MUTE_OFF_WRITE })
     }
 
     pub fn set_lighting_on(&mut self, on: bool) -> bool {
@@ -292,6 +292,37 @@ mod live_tests {
                         })
                         .collect();
                     println!("P dump {}", line.join(" "));
+                }
+                "watch" => {
+                    let secs: u64 = parts[1].parse().expect("seconds");
+                    let codes: Vec<u8> = KNOWN_CODES
+                        .iter()
+                        .chain(STANDARD_CODES.iter())
+                        .map(|&(c, _)| c)
+                        .chain((0xE0..=0xFFu8).filter(|&c| !is_known(c)))
+                        .collect();
+                    let mut last: std::collections::BTreeMap<u8, u16> = Default::default();
+                    let start = std::time::Instant::now();
+                    let mut first = true;
+                    while start.elapsed().as_secs() < secs {
+                        for &code in &codes {
+                            let Some(v) = ctrl.transport.read_vcp(code) else { continue };
+                            let old = last.insert(code, v);
+                            if !first && old != Some(v) {
+                                println!(
+                                    "P t+{:>4}s {:02X}: {} -> 0x{:04X}",
+                                    start.elapsed().as_secs(),
+                                    code,
+                                    old.map_or("none".to_string(), |o| format!("0x{:04X}", o)),
+                                    v
+                                );
+                            }
+                        }
+                        if first {
+                            println!("P watch baseline of {} codes taken", last.len());
+                            first = false;
+                        }
+                    }
                 }
                 other => panic!("unknown step {}", other),
             }

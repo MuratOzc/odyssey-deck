@@ -340,4 +340,6 @@ pub const MAX_SHARPNESS: u8 = 20;
 pub const MAX_COLOUR_GAIN: u8 = 100;
 pub const MUTE_ON: u16 = 0x01;
 pub const MUTE_OFF: u16 = 0x00;
+// The monitor reads 0x00 when unmuted but ignores a write of 0x00; unmute needs MCCS 0x02.
+pub const MUTE_OFF_WRITE: u16 = 0x02;
 pub const MAX_LIGHTING_COLOUR: u8 = 51; // 13 columns x 4 rows - 1

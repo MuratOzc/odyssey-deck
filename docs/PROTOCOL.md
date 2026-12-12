@@ -275,7 +275,7 @@ standard codes it does list, with the ranges the monitor reports:
 | `16` `18` `1A` | Red, green, blue gain | 0-100 | all read 50 at defaults |
 | `62` | Volume | 0-100 | |
 | `87` | Sharpness | 0-20 | read 10 at default |
-| `8D` | Mute | | reads `00` when not muted; the app writes `01` to mute and `00` to unmute, which is Samsung's usual convention but **not yet confirmed by ear here** |
+| `8D` | Mute | | write `01` to mute, `02` to unmute; reads back `01` muted, `00` not muted. A write of `00` is ignored. Confirmed by readback only, not by ear |
 | `CC` | OSD language | 0-`26` | read `02` (English) |
 
 A read-only scan of `00`-`DF` found more codes answering that the string doesn't list. Current
