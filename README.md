@@ -2,11 +2,11 @@
 
 <p align="center">
   A small, fast control deck for the <b>Samsung Odyssey Neo G9 57" (G95NC)</b>.<br>
-  Switch PBP/PiP layouts, route inputs and audio, set brightness and Core Lighting — from a tray flyout, a hotkey, or one click on a preset.
+  Switch PBP/PiP layouts, route inputs and audio, and change picture, game and lighting settings — from a tray flyout, a hotkey, or one click on a preset.
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/main-dark.png" alt="Odyssey Deck main window, dark theme, showing a 21:9 + 11:9 split" width="560">
+  <img src="docs/screenshots/main-dark.png" alt="Odyssey Deck main window, dark theme, showing a 21:9 + 11:9 split and the preset list" width="560">
 </p>
 
 The G95NC can show up to three inputs side by side, but changing the layout means digging through
@@ -26,13 +26,18 @@ It is an unofficial, community-built tool and is not affiliated with or endorsed
   monitor's output.
 - **Your devices, by name.** Label each port once ("Gaming PC", "MacBook", "PS5") and every pane,
   preset and menu uses those names.
-- **Presets with global hotkeys.** A preset stores a layout, the input for each pane, the audio
-  pane and, optionally, brightness and Core Lighting. Apply it from the window, the tray menu, the
-  flyout, or a system-wide shortcut.
-- **Tray flyout.** Left-click the tray icon for presets, brightness and lighting without opening
-  the full window. It closes itself when you click away.
-- **Brightness, contrast, volume and Core Lighting.** Sliders for the first three, plus the rear
-  lighting's on/off, six effects and the menu's 13 × 4 colour palette.
+- **Swap panes and place the PiP inset.** One button swaps the two panes of a split, or the main
+  picture and the inset in PiP. The inset can be small or large and sit in any corner.
+- **Picture settings.** Picture mode, brightness, contrast, sharpness, colour tone, Eye Saver,
+  red/green/blue gain and screen size, each showing the same number as the monitor's own menu.
+- **Game settings.** Adaptive-Sync, response time, Black Equalizer and the Virtual Aim Point.
+- **Sound and Core Lighting.** Volume and mute, plus the rear lighting's on/off, six effects and
+  the menu's 13 × 4 colour palette.
+- **Presets with global hotkeys.** A preset stores a layout, the input for each pane and the audio
+  pane, and can also carry brightness, Core Lighting and any of the picture, game and sound
+  settings. Apply it from the window, the tray menu, the flyout, or a system-wide shortcut.
+- **Tray flyout.** Left-click the tray icon for presets, brightness, contrast and lighting without
+  opening the full window. It closes itself when you click away.
 - **Safe mode.** After a layout or input change, a 15-second countdown reverts it unless you
   confirm, in case the new layout leaves you without a picture.
 - **Works when DisplayPort 2.1 won't.** At full resolution and refresh rate the monitor stops
@@ -49,8 +54,12 @@ It is an unofficial, community-built tool and is not affiliated with or endorsed
 
 <table>
   <tr>
+    <td align="center" width="50%"><img src="docs/screenshots/picture-dark.png" alt="Picture tab: picture mode, brightness, contrast, sharpness, colour tone, Eye Saver, colour gains and screen size"><br><sub>Picture settings</sub></td>
     <td align="center" width="50%"><img src="docs/screenshots/main-light.png" alt="Main window, light theme, 3-way layout"><br><sub>Light theme, 3-way layout</sub></td>
-    <td align="center" width="50%"><img src="docs/screenshots/lighting-dark.png" alt="Core Lighting effects and colour palette"><br><sub>Core Lighting effects and palette</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/game-dark.png" alt="Game tab: Adaptive-Sync, response time, Black Equalizer and Virtual Aim Point"><br><sub>Game settings</sub></td>
+    <td align="center"><img src="docs/screenshots/lighting-dark.png" alt="Volume, mute, and Core Lighting effects and colour palette"><br><sub>Sound and Core Lighting</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/flyout-dark.png" alt="Tray flyout, dark theme" width="300"><br><sub>Tray flyout</sub></td>
@@ -100,8 +109,11 @@ The installer is written to `src-tauri/target/release/bundle/`.
 - **Pick a layout** from the bar under the monitor picture. 2-Way and 3-Way open a second row with
   the exact split.
 - **Click a pane** to choose its input, and the speaker in a pane to move audio to it.
-- **Save Current** stores what is on screen as a preset. In the editor you can add brightness,
-  lighting and a global shortcut to it.
+- **The tabs under the layout bar** hold everything else: Presets, Picture, Game, and Sound &
+  Lighting. The app reopens on the tab you used last.
+- **Save Current** stores the monitor's present state as a preset: layout, inputs, brightness,
+  lighting and every picture, game and sound setting it reports. In the editor, click a setting to
+  leave it out of the preset, and add a global shortcut.
 - **The gear** opens appearance, safe mode, close-to-tray, start-at-login, the input names and the
   Protocol Lab.
 
@@ -144,9 +156,13 @@ fallback for AMD or Intel graphics yet.
   graphics driver; if that doesn't help, power-cycle the monitor.
 - **Don't run two DDC/CI tools at once.** Two programs polling the monitor garble each other's
   replies.
-- **In 3-way layouts only the right pane's input can be read back.** Setting an input works for
-  all three panes; the monitor just doesn't report the left and centre ones in a known format.
-- **PiP size and position can't be changed** from the app. No code that sets them is known.
+- **Picture Mode is locked in split and PiP layouts.** The monitor refuses it there, so a preset
+  that changes both applies the layout and skips the picture mode.
+- **Response time can't be read back** and needs Adaptive-Sync off. The app shows the value it
+  last set, and nothing until then.
+- **Eye Saver locks Colour Tone and Black Equalizer** while it is on, as in the monitor's menu.
+- **Gamma, Local Dimming, Contrast Enhancer and HDR Tone Mapping aren't here.** No code that
+  reads or sets them has been found.
 - **CoreSync lighting is read-only.** Turn it off in the monitor's menu to control the lighting
   here.
 
