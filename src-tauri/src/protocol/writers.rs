@@ -390,14 +390,14 @@ pub async fn set_pane_source<B: VcpBus + ?Sized>(
         }
     }
 
-    let shift = current_layout.and_then(|l| {
+    let field = current_layout.and_then(|l| {
         e3_positions(l)
             .iter()
             .find(|&&(ch, _)| ch == channel)
-            .map(|&(_, s)| s)
+            .map(|&(_, f)| f)
     });
 
-    let Some(shift) = shift else {
+    let Some(field) = field else {
         tokio::time::sleep(Duration::from_millis(4_000)).await;
         return Ok(());
     };
@@ -407,7 +407,7 @@ pub async fn set_pane_source<B: VcpBus + ?Sized>(
     while start.elapsed() < Duration::from_millis(8_000) {
         tokio::time::sleep(Duration::from_millis(500)).await;
         if let Some(e3) = bus.read_vcp(VCP_PANE_SOURCES) {
-            if source_in_e3(e3, shift) == Some(source) {
+            if source_in_e3(e3, field) == Some(source) {
                 hits += 1;
                 if hits >= 2 {
                     return Ok(());
@@ -423,6 +423,30 @@ pub async fn set_pane_source<B: VcpBus + ?Sized>(
         channel.channel_index() + 1,
         source.label()
     ))
+}
+
+/// Exchanges panes 1 and 2 (main and inset in PiP). The monitor can stop answering for
+/// several seconds afterwards, so the wait is on E3 changing, not on a fixed delay.
+pub async fn swap_panes<B: VcpBus + ?Sized>(bus: &mut B) -> Result<(), String> {
+    let before = bus.read_vcp(VCP_PANE_SOURCES);
+    if !bus.write_vcp(VCP_PANE_SOURCES, E3_SWAP_PANES) {
+        return Err("The monitor didn't accept the pane swap.".into());
+    }
+    let start = Instant::now();
+    let mut hits = 0usize;
+    while start.elapsed() < Duration::from_millis(10_000) {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        match bus.read_vcp(VCP_PANE_SOURCES) {
+            Some(now) if Some(now) != before => {
+                hits += 1;
+                if hits >= 2 {
+                    return Ok(());
+                }
+            }
+            _ => hits = 0,
+        }
+    }
+    Ok(())
 }
 
 pub async fn set_audio_source<B: VcpBus + ?Sized>(

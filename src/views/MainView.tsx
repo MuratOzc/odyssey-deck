@@ -6,6 +6,7 @@ import {
   Download,
   Edit3,
   Loader2,
+  ArrowLeftRight,
   Focus,
   Minus,
   Plus,
@@ -18,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  isThreeWayLayout,
   presetMatchesStatus,
   type AppConfig,
   type AppSnapshot,
@@ -52,6 +54,7 @@ interface MainViewProps {
   onDeletePreset: (id: string) => void;
   onBrightness: (value: number) => Promise<void>;
   onContrast: (value: number) => Promise<void>;
+  onSwapPanes: () => void;
   onVolume: (value: number) => Promise<void>;
   onSharpness: (value: number) => Promise<void>;
   onColourGain: (
@@ -82,6 +85,7 @@ export function MainView({
   onDeletePreset,
   onBrightness,
   onContrast,
+  onSwapPanes,
   onVolume,
   onSharpness,
   onColourGain,
@@ -340,6 +344,28 @@ export function MainView({
             busy={busy}
             onSelectLayout={onSelectLayout}
           />
+          {status && status.layout !== "OFF" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onSwapPanes}
+              style={{
+                background: "var(--surface-elevated)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="mt-2.5 w-full h-10 rounded-full border flex items-center justify-center gap-2 text-[13px] font-semibold disabled:opacity-50"
+            >
+              <ArrowLeftRight className="w-[16px] h-[16px]" />
+              <span>
+                {status.layout === "PIP"
+                  ? "Swap Main and Inset"
+                  : isThreeWayLayout(status.layout)
+                  ? "Swap Panes 1 and 2"
+                  : "Swap Panes"}
+              </span>
+            </button>
+          )}
         </section>
 
         {/* 3. Control Center Capsules: Brightness + Core Lighting */}

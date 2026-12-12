@@ -156,6 +156,10 @@ export function App() {
       .catch(() => {});
   };
 
+  const handleSwapPanes = () => {
+    void api.swapPanes().then(setSnapshot).catch(() => {});
+  };
+
   const handleSelectAudio = (audioIndex: number) => {
     void api.setAudioSource(audioIndex).then(setSnapshot).catch(() => {});
   };
@@ -258,6 +262,7 @@ export function App() {
       onDeletePreset={handleDeletePreset}
       onBrightness={handleBrightness}
       onContrast={handleContrast}
+      onSwapPanes={handleSwapPanes}
       onVolume={handleVolume}
       onSharpness={handleSharpness}
       onColourGain={handleColourGain}

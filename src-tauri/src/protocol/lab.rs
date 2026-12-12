@@ -92,8 +92,7 @@ fn effect_label(effect: LightingEffect) -> &'static str {
     }
 }
 
-/// `e2` is the layout status read in the same scan; E3's format depends on it.
-pub fn describe_known(code: u8, raw: u16, e2: Option<u16>) -> Option<String> {
+pub fn describe_known(code: u8, raw: u16) -> Option<String> {
     let low = (raw & 0xFF) as u8;
     let text = match code {
         VCP_BRIGHTNESS => level(raw, MAX_BRIGHTNESS),
@@ -128,21 +127,19 @@ pub fn describe_known(code: u8, raw: u16, e2: Option<u16>) -> Option<String> {
             }
         },
         VCP_PANE_SOURCES => {
-            let three_way = e2
-                .and_then(decode_e2)
-                .filter(|s| s.on)
-                .and_then(|s| Layout::from_status_index(s.layout_index))
-                .map(|l| l.group() == LayoutGroup::ThreeWay)
-                .unwrap_or(false);
-            let high = (raw >> 8) as u8;
-            if three_way {
+            if raw & 0x8000 != 0 {
                 format!(
-                    "Pane 3 {} · panes 1-2 not decoded (0x{:02X})",
-                    pane_input(low),
-                    high
+                    "Pane 1 {} · Pane 2 {} · Pane 3 {}",
+                    pane_input(((raw >> 10) & 0x1F) as u8),
+                    pane_input(((raw >> 5) & 0x1F) as u8),
+                    pane_input((raw & 0x1F) as u8)
                 )
             } else {
-                format!("Pane 1 {} · Pane 2 {}", pane_input(high), pane_input(low))
+                format!(
+                    "Pane 1 {} · Pane 2 {}",
+                    pane_input((raw >> 8) as u8),
+                    pane_input(low)
+                )
             }
         }
         VCP_AUDIO_SOURCE => {
@@ -208,17 +205,17 @@ mod tests {
     #[test]
     fn describes_layout_on_off_and_pip_bits() {
         assert_eq!(
-            describe_known(VCP_LAYOUT, 0x3901, None).unwrap(),
+            describe_known(VCP_LAYOUT, 0x3901).unwrap(),
             format!("On · {}", Layout::Pbp2_50_50.label())
         );
         assert_eq!(
-            describe_known(VCP_LAYOUT, 0x390E, None).unwrap(),
+            describe_known(VCP_LAYOUT, 0x390E).unwrap(),
             format!("Off · remembers {}", Layout::Pip.label())
         );
-        assert!(describe_known(VCP_LAYOUT, 0x39D3, None)
+        assert!(describe_known(VCP_LAYOUT, 0x39D3)
             .unwrap()
             .ends_with("PiP bits 0xD0"));
-        assert!(describe_known(VCP_LAYOUT, 0x0000, None)
+        assert!(describe_known(VCP_LAYOUT, 0x0000)
             .unwrap()
             .starts_with("not a G95NC status"));
     }
@@ -226,7 +223,7 @@ mod tests {
     #[test]
     fn describes_pane_inputs_by_layout() {
         assert_eq!(
-            describe_known(VCP_PANE_SOURCES, 0x0110, Some(0x3901)).unwrap(),
+            describe_known(VCP_PANE_SOURCES, 0x0110).unwrap(),
             format!(
                 "Pane 1 {} · Pane 2 {}",
                 SourceCode::Hdmi2.label(),
@@ -234,28 +231,27 @@ mod tests {
             )
         );
         assert_eq!(
-            describe_known(VCP_PANE_SOURCES, 0x8602, Some(0x3907)).unwrap(),
+            describe_known(VCP_PANE_SOURCES, 0x8602).unwrap(),
             format!(
-                "Pane 3 {} · panes 1-2 not decoded (0x86)",
+                "Pane 1 {} · Pane 2 {} · Pane 3 {}",
+                SourceCode::Hdmi2.label(),
+                SourceCode::Dp.label(),
                 SourceCode::Hdmi3.label()
             )
         );
-        assert!(describe_known(VCP_PANE_SOURCES, 0x1000, Some(0x3906))
-            .unwrap()
-            .starts_with("Pane 1"));
     }
 
     #[test]
     fn describes_levels_audio_and_lighting() {
-        assert_eq!(describe_known(VCP_BRIGHTNESS, 18, None).unwrap(), "36% (18 of 50)");
-        assert_eq!(describe_known(VCP_VOLUME, 100, None).unwrap(), "100% (100 of 100)");
-        assert_eq!(describe_known(VCP_AUDIO_SOURCE, 0x1002, None).unwrap(), "Pane 3");
+        assert_eq!(describe_known(VCP_BRIGHTNESS, 18).unwrap(), "36% (18 of 50)");
+        assert_eq!(describe_known(VCP_VOLUME, 100).unwrap(), "100% (100 of 100)");
+        assert_eq!(describe_known(VCP_AUDIO_SOURCE, 0x1002).unwrap(), "Pane 3");
         assert_eq!(
-            describe_known(VCP_LIGHTING_COLOUR, 24, None).unwrap(),
+            describe_known(VCP_LIGHTING_COLOUR, 24).unwrap(),
             "row 2, column 12"
         );
         assert_eq!(
-            describe_known(VCP_LIGHTING_EFFECT, 0x00FD, None).unwrap(),
+            describe_known(VCP_LIGHTING_EFFECT, 0x00FD).unwrap(),
             "not applicable now"
         );
     }

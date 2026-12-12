@@ -152,21 +152,41 @@ and `60`) succeeds.
 | HDMI 3 | `02` | `0x32` |
 | DisplayPort | `10` | `0x0F` |
 
-For example, `0x0202` sets pane 3 to HDMI 3. Confirmed for pane 3 in a 3-way layout.
+For example, `0x0202` sets pane 3 to HDMI 3.
 
-**Swapping.** Writing `0x1000` swaps the two panes of a 2-way layout in one step. It was found
-in the firmware by [obezuk/g95nc-control](https://github.com/obezuk/g95nc-control), which reports
-it verified on hardware; it hasn't been tried here.
+Writing works for every pane in every layout, and the same input can be put on more than one
+pane (DisplayPort was shown on panes 1 and 2 at once).
+
+**Swapping.** Writing `0x1000` exchanges two panes in one step. It was found in the firmware by
+[obezuk/g95nc-control](https://github.com/obezuk/g95nc-control) and confirmed here
+(firmware 1009.2):
+
+| Layout | What `0x1000` swaps | Measured |
+|---|---|---|
+| 2-way | Pane 1 and pane 2 | `0x1000` → `0x0010` → `0x1000` |
+| 3-way | Pane 1 and pane 2; pane 3 stays | `0xC001` → `0x8201` |
+| PiP | Main picture and inset | `0x0010` → `0x1000` → `0x0010` |
+
+It is a toggle, not "set pane 1 to DisplayPort": the same write flips the panes back. In PiP the
+monitor stops answering DDC for several seconds afterwards (reads 4 s later failed, reads 8 s
+later were fine).
 
 **Reading** depends on the layout:
 
 | Layout | E3 read | Example |
 |---|---|---|
-| 2-way, PiP, and off | High byte = pane 1, low byte = pane 2 | `0x0110` = pane 1 HDMI 2, pane 2 DP |
-| 3-way | Low byte = pane 3; panes 1 and 2 are packed into the high byte in an unknown way | `0x8602` = pane 3 HDMI 3 (with pane 1 HDMI 2, pane 2 DP) |
+| 2-way and PiP | High byte = pane 1, low byte = pane 2 | `0x0110` = pane 1 HDMI 2, pane 2 DP |
+| 3-way | Bit 15 set, then three 5-bit fields: pane 1 in bits 10-14, pane 2 in bits 5-9, pane 3 in bits 0-4 | `0x8602` = pane 1 HDMI 2, pane 2 DP, pane 3 HDMI 3 |
 
-Other units have read `0xC0` in the high byte in 3-way (`0xC001` in all four 3-way layouts, pane
-assignment not recorded). E3's reported maximum is `0x5151`.
+The fields hold the same input codes as writes. The 3-way format was worked out by changing one
+pane at a time: `0xC020` (DP, HDMI 2, HDMI 1), `0xC042` (DP, HDMI 3, HDMI 3), `0xC201`
+(DP, DP, HDMI 2), `0x8810` (HDMI 3, HDMI 1, DP). It also explains the `0xC001` other units
+reported (DP, HDMI 1, HDMI 2). While off, E3 keeps the format of the remembered layout
+(`0xC020` was read with E2 = `0x3906`), so test bit 15 instead of relying on E2. A read taken
+right after a pane write can fail or return the old value.
+
+In PiP, VCP `60` follows the main picture's input (`0x11` when the main picture was HDMI 1).
+E3's reported maximum is `0x5151`.
 
 **While off**, the full-screen input is VCP `60`, using the MCCS codes above. Firmware `1007.0`
 used `0x05` / `0x06` for HDMI 1 / HDMI 2 instead.
@@ -314,11 +334,8 @@ CoreSync). While CoreSync is on, all three are read-only; it can only be turned 
 
 ## Still unknown
 
-- Whether the E3 `0x1000` swap behaves the same here, and what it does in 3-way and PiP.
 - What E2 bit 7 means.
 - Whether `02` works while off with PiP remembered (it would save a mode switch).
-- The format of panes 1 and 2 in E3's high byte in 3-way layouts. Needs readings while changing
-  pane 1 or pane 2 one at a time.
 - The full meaning of E2 bits 4-6 (PiP size and position), and any code that sets them. No
   project has one; tracing Samsung Display Manager
   (see [mwd102/g95nc-ddc](https://github.com/mwd102/g95nc-ddc)'s `frida_vcp_trace.py`) is the

@@ -54,24 +54,36 @@ pub fn remembered_layout_from_e2(e2: u16) -> Option<Layout> {
     decode_e2(e2).and_then(|s| Layout::from_status_index(s.layout_index))
 }
 
-pub fn e3_positions(layout: Layout) -> &'static [(PaneChannel, u8)] {
+#[derive(Debug, Clone, Copy)]
+pub struct E3Field {
+    pub shift: u8,
+    pub mask: u16,
+}
+
+/// 2-way and PiP read one byte per pane; 3-way packs three 5-bit fields under bit 15.
+pub fn e3_positions(layout: Layout) -> &'static [(PaneChannel, E3Field)] {
     match layout.group() {
-        LayoutGroup::TwoWay | LayoutGroup::Pip => {
-            &[(PaneChannel::Pane1, 8), (PaneChannel::Pane2, 0)]
-        }
-        LayoutGroup::ThreeWay => &[(PaneChannel::Pane3, 0)],
+        LayoutGroup::TwoWay | LayoutGroup::Pip => &[
+            (PaneChannel::Pane1, E3Field { shift: 8, mask: 0xFF }),
+            (PaneChannel::Pane2, E3Field { shift: 0, mask: 0xFF }),
+        ],
+        LayoutGroup::ThreeWay => &[
+            (PaneChannel::Pane1, E3Field { shift: 10, mask: 0x1F }),
+            (PaneChannel::Pane2, E3Field { shift: 5, mask: 0x1F }),
+            (PaneChannel::Pane3, E3Field { shift: 0, mask: 0x1F }),
+        ],
         LayoutGroup::Off => &[],
     }
 }
 
-pub fn source_in_e3(e3: u16, shift: u8) -> Option<SourceCode> {
-    SourceCode::from_e3_code(((e3 >> shift) & 0xFF) as u8)
+pub fn source_in_e3(e3: u16, field: E3Field) -> Option<SourceCode> {
+    SourceCode::from_e3_code(((e3 >> field.shift) & field.mask) as u8)
 }
 
 pub fn panes_from_e3(layout: Layout, e3: u16) -> Option<BTreeMap<PaneChannel, SourceCode>> {
     let mut map = BTreeMap::new();
-    for &(channel, shift) in e3_positions(layout) {
-        let src = source_in_e3(e3, shift)?;
+    for &(channel, field) in e3_positions(layout) {
+        let src = source_in_e3(e3, field)?;
         map.insert(channel, src);
     }
     Some(map)
@@ -266,10 +278,23 @@ mod tests {
         assert_eq!(two_way.get(&PaneChannel::Pane1), Some(&SourceCode::Hdmi2));
         assert_eq!(two_way.get(&PaneChannel::Pane2), Some(&SourceCode::Dp));
 
-        // 3-way: high byte is packed/unknown (0x86), low byte is pane 3 (0x02 = HDMI3)
         let three_way = panes_from_e3(Layout::Pbp3Equal, 0x8602).unwrap();
-        assert_eq!(three_way.len(), 1);
+        assert_eq!(three_way.get(&PaneChannel::Pane1), Some(&SourceCode::Hdmi2));
+        assert_eq!(three_way.get(&PaneChannel::Pane2), Some(&SourceCode::Dp));
         assert_eq!(three_way.get(&PaneChannel::Pane3), Some(&SourceCode::Hdmi3));
+
+        let measured = [
+            (0xC020, [SourceCode::Dp, SourceCode::Hdmi2, SourceCode::Hdmi1]),
+            (0xC042, [SourceCode::Dp, SourceCode::Hdmi3, SourceCode::Hdmi3]),
+            (0xC201, [SourceCode::Dp, SourceCode::Dp, SourceCode::Hdmi2]),
+            (0x8810, [SourceCode::Hdmi3, SourceCode::Hdmi1, SourceCode::Dp]),
+            (0x8201, [SourceCode::Hdmi1, SourceCode::Dp, SourceCode::Hdmi2]),
+        ];
+        for (raw, expected) in measured {
+            let panes = panes_from_e3(Layout::Pbp3Equal, raw).unwrap();
+            let got: Vec<SourceCode> = panes.values().copied().collect();
+            assert_eq!(got, expected, "0x{:04X}", raw);
+        }
     }
 
     #[tokio::test]

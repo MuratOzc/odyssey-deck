@@ -26,6 +26,7 @@ export const api = {
   setLayout: (layout: Layout) => invoke<AppSnapshot>("set_layout_cmd", { layout }),
   setPaneSource: (channel: PaneChannel, source: SourceCode) =>
     invoke<AppSnapshot>("set_pane_source_cmd", { channel, source }),
+  swapPanes: () => invoke<AppSnapshot>("swap_panes_cmd"),
   setMainSource: (source: SourceCode) =>
     invoke<AppSnapshot>("set_main_source_cmd", { source }),
   setAudioSource: (audioPane: number) =>

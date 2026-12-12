@@ -332,6 +332,7 @@ pub const VCP_LIGHTING_SOURCE: u8 = 0xF8;
 pub const VCP_LIGHTING_EFFECT: u8 = 0xF9;
 pub const VCP_LIGHTING_COLOUR: u8 = 0xFA;
 
+pub const E3_SWAP_PANES: u16 = 0x1000;
 pub const MAX_BRIGHTNESS: u8 = 50;
 pub const MAX_CONTRAST: u8 = 50;
 pub const MAX_VOLUME: u8 = 100;

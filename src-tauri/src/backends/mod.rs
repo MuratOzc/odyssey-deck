@@ -14,7 +14,9 @@ use crate::protocol::lab::{
     describe_known, describe_standard, describe_vendor, is_known, KNOWN_CODES, STANDARD_CODES,
 };
 use crate::protocol::status::{read_extras, read_status, PollingConfig};
-use crate::protocol::writers::{set_audio_source, set_layout, set_pane_source, LayoutTiming, VcpBus};
+use crate::protocol::writers::{
+    set_audio_source, set_layout, set_pane_source, swap_panes, LayoutTiming, VcpBus,
+};
 
 /// Low-level synchronous/blocking transport abstraction implemented per OS.
 pub trait MonitorTransport: Send {
@@ -147,6 +149,11 @@ impl MonitorController {
         set_pane_source(&mut self.transport, channel, source, confirms).await
     }
 
+    pub async fn swap_panes(&mut self) -> Result<(), String> {
+        self.transport.clear_error();
+        swap_panes(&mut self.transport).await
+    }
+
     pub async fn set_audio_source(&mut self, audio_pane: u8) -> Result<(), String> {
         self.transport.clear_error();
         set_audio_source(&mut self.transport, audio_pane).await
@@ -199,11 +206,6 @@ impl MonitorController {
             .into_iter()
             .map(|(code, label, known)| (code, label, known, self.transport.read_vcp_with_max(code)))
             .collect();
-        let e2 = reads
-            .iter()
-            .find(|(code, ..)| *code == VCP_LAYOUT)
-            .and_then(|(.., read)| read.map(|(raw, _)| raw));
-
         let mut results: Vec<VcpDebugEntry> = reads
             .into_iter()
             .map(|(code, label, known, read)| {
@@ -216,7 +218,7 @@ impl MonitorController {
                     hex: raw.map(|v| format!("0x{:04X}", v)),
                     note: raw.and_then(|v| {
                         if known {
-                            describe_known(code, v, e2)
+                            describe_known(code, v)
                         } else if code >= 0xE0 {
                             describe_vendor(code, v)
                         } else {
@@ -247,5 +249,52 @@ mod live_tests {
         println!("Extras:    {:?}", extras);
         println!("LastErr:   {:?}", ctrl.last_error());
         assert!(status.is_some(), "Expected a connected G95NC to respond");
+    }
+
+    /// PROBE="dump; layout 4; s 3000; w E3 0010; r E3" — layout N indexes Layout::ALL.
+    #[tokio::test]
+    #[ignore = "Reads from and writes to a real physically connected G95NC monitor"]
+    async fn live_script() {
+        let script = std::env::var("PROBE").expect("set PROBE");
+        let mut ctrl = MonitorController::new("ddcutil", "betterdisplaycli");
+        let hex8 = |t: &str| u8::from_str_radix(t, 16).expect("hex code");
+        for step in script.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+            let parts: Vec<&str> = step.split_whitespace().collect();
+            match parts[0] {
+                "r" => {
+                    let code = hex8(parts[1]);
+                    match ctrl.transport.read_vcp_with_max(code) {
+                        Some((v, max)) => println!("P r {:02X} = 0x{:04X} max {:?}", code, v, max),
+                        None => println!("P r {:02X} = none", code),
+                    }
+                }
+                "w" => {
+                    let code = hex8(parts[1]);
+                    let value = u16::from_str_radix(parts[2], 16).expect("hex value");
+                    let ok = ctrl.transport.write_vcp(code, value);
+                    println!("P w {:02X} 0x{:04X} -> {}", code, value, ok);
+                }
+                "s" => {
+                    let ms: u64 = parts[1].parse().expect("ms");
+                    tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
+                }
+                "layout" => {
+                    let layout = Layout::ALL[parts[1].parse::<usize>().expect("index")];
+                    let result = ctrl.set_layout(layout, |_| {}).await;
+                    println!("P layout {:?} -> {:?}", layout, result);
+                }
+                "dump" => {
+                    let line: Vec<String> = [0xE2u8, 0xE3, 0xE8, 0x60, 0xED, 0xEE, 0xEF, 0xF1, 0xF2, 0xFE]
+                        .iter()
+                        .map(|&c| match ctrl.transport.read_vcp(c) {
+                            Some(v) => format!("{:02X}={:04X}", c, v),
+                            None => format!("{:02X}=none", c),
+                        })
+                        .collect();
+                    println!("P dump {}", line.join(" "));
+                }
+                other => panic!("unknown step {}", other),
+            }
+        }
     }
 }

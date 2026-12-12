@@ -324,10 +324,6 @@ export function presetMatchesStatus(
     const desired = preset.paneSources[pane.channel];
     if (!desired) continue;
     const actual = status.paneSources[pane.channel];
-    // 3-way panes 1 & 2 are not reported by firmware E3 readback.
-    if (actual === undefined && isThreeWayLayout(status.layout) && pane.channel !== "PANE3") {
-      continue;
-    }
     if (actual !== desired) return false;
   }
   if (preset.audioSource !== null && preset.audioSource !== status.audioSource) {

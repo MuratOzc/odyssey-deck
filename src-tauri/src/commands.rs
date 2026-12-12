@@ -346,6 +346,27 @@ pub async fn set_pane_source_cmd(
 }
 
 #[tauri::command]
+pub async fn swap_panes_cmd(app: AppHandle) -> Result<AppSnapshot, String> {
+    let state = app.state::<AppState>();
+    *state.last_error.lock().await = None;
+    set_busy(&app, Some("Swapping panes…")).await;
+
+    let res = {
+        let mut ctrl = state.controller.lock().await;
+        ctrl.swap_panes().await
+    };
+
+    if let Err(err) = res {
+        *state.last_error.lock().await = Some(err.clone());
+        set_busy(&app, None).await;
+        emit_snapshot(&app).await;
+        return Err(err);
+    }
+
+    Ok(refresh_internal(&app, false).await)
+}
+
+#[tauri::command]
 pub async fn set_main_source_cmd(app: AppHandle, source: SourceCode) -> Result<AppSnapshot, String> {
     let state = app.state::<AppState>();
     *state.last_error.lock().await = None;
