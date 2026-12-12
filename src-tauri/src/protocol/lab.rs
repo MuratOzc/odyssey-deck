@@ -141,9 +141,12 @@ pub fn describe_known(code: u8, raw: u16) -> Option<String> {
                 } else {
                     format!("Off · remembers {}", layout)
                 };
-                let high = raw & 0xF0;
-                if high != 0 {
-                    text.push_str(&format!(" · PiP bits 0x{:02X}", high));
+                let size = if raw & 0x10 != 0 { "large" } else { "small" };
+                let corner = ["top left", "top right", "bottom left", "bottom right"]
+                    [((raw >> 6) & 0x03) as usize];
+                text.push_str(&format!(" · PiP inset {}, {}", size, corner));
+                if raw & 0x20 != 0 {
+                    text.push_str(" · bit 5 set");
                 }
                 text
             }
@@ -227,15 +230,15 @@ mod tests {
     fn describes_layout_on_off_and_pip_bits() {
         assert_eq!(
             describe_known(VCP_LAYOUT, 0x3901).unwrap(),
-            format!("On · {}", Layout::Pbp2_50_50.label())
+            format!("On · {} · PiP inset small, top left", Layout::Pbp2_50_50.label())
         );
         assert_eq!(
             describe_known(VCP_LAYOUT, 0x390E).unwrap(),
-            format!("Off · remembers {}", Layout::Pip.label())
+            format!("Off · remembers {} · PiP inset small, top left", Layout::Pip.label())
         );
         assert!(describe_known(VCP_LAYOUT, 0x39D3)
             .unwrap()
-            .ends_with("PiP bits 0xD0"));
+            .ends_with("PiP inset large, bottom right"));
         assert!(describe_known(VCP_LAYOUT, 0x0000)
             .unwrap()
             .starts_with("not a G95NC status"));

@@ -49,8 +49,9 @@ to recognise the G95NC. The low byte is a set of bit fields:
 |---|---|---|
 | 0 | `0x01` | 1 = PBP/PiP on, 0 = off |
 | 1-3 | `0x0E` | Layout number (table below). Kept while off: it's the layout "on" will return to. |
-| 4-5 | `0x30` | PiP size. `0x10` after choosing a larger size in the menu; other values not recorded. |
-| 6-7 | `0xC0` | PiP position. `0x00`, `0x40` and `0x80` were read while moving the inset through the menu's positions; `0xC0` is presumably the fourth corner. |
+| 4 | `0x10` | PiP inset size: 0 = small, 1 = large. |
+| 5 | `0x20` | Unknown; never seen set. |
+| 6-7 | `0xC0` | PiP inset position: `0x00` top left, `0x40` top right, `0x80` bottom left, `0xC0` bottom right. |
 
 The PiP bits are present in **every** layout, not just PiP.
 
@@ -70,8 +71,10 @@ Every pane is the panel's full 2160 px height.
 **Always decode by masking, never by comparing whole values.** Once PiP's size or position has
 been changed in the menu, bits 4-6 are set in every layout. For example, after setting PiP to
 large and top-right, Large-1 / Small-2 reads `0x3953` instead of `0x3903`, and PiP reads `0x395F`.
-Measured while changing PiP in the menu: `0x390F` → `0x391F` (size) → `0x395F` → `0x399F` →
-`0x391F` (positions). Which corner each position value is was not recorded.
+Measured while changing PiP in the menu: size `0x391F` ↔ `0x390F`, then position `0x391F` →
+`0x395F` → `0x399F` → `0x39DF`, in the menu's order (top left, top right, bottom left, bottom
+right). The menu has two sizes and doesn't name them; `0x10` as the large one comes from an
+earlier session, not from this pass. No other code in `E0`-`FF` mirrors the size or position.
 
 `0x0000` was never read on this monitor; other setups have reported it as a stale echo while the
 bus is busy, so treat it as "unknown, read again".
@@ -340,7 +343,7 @@ CoreSync). While CoreSync is on, all three are read-only; it can only be turned 
 ## Still unknown
 
 - Whether `02` works while off with PiP remembered (it would save a mode switch).
-- Which size and corner each value of E2 bits 4-7 means, and any code that sets them. No
+- A code that sets the PiP size and position (E2 bits 4, 6 and 7). No
   project has one; tracing Samsung Display Manager
   (see [mwd102/g95nc-ddc](https://github.com/mwd102/g95nc-ddc)'s `frida_vcp_trace.py`) is the
   likely way to find it.
