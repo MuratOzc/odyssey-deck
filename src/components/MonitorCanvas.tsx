@@ -94,6 +94,7 @@ export function MonitorCanvas({
     const isAudioActive = !isOff && status?.audioSource === pane.audioIndex;
     const unreported = threeWay && pane.channel !== "PANE3" && !src;
     const isMenuOpen = openPane === pane.channel;
+    const stacked = threeWay || isSubPip;
 
     const primaryLabel = alias
       ? alias.name
@@ -135,27 +136,27 @@ export function MonitorCanvas({
             : "var(--border-subtle)",
         }}
         className={`relative h-full w-full rounded-[7px] border transition-colors duration-150 flex flex-col items-center justify-center text-center cursor-pointer group ${
-          compact ? "px-2 py-1.5" : "px-3 py-2"
+          compact || isSubPip ? "px-1.5 py-1" : "px-3 py-2"
         } ${busy || !status ? "opacity-65 cursor-default" : ""}`}
       >
         {/* Subtle pane corner tag when 3-way or PiP */}
-        {(isSubPip || threeWay) && !compact && (
+        {threeWay && !compact && (
           <span
             style={{ color: "var(--text-muted)" }}
             className="absolute top-1.5 left-2 text-[9px] font-medium tracking-wide uppercase"
           >
-            {isSubPip ? "PiP" : pane.label}
+            {pane.label}
           </span>
         )}
 
         {/* Main centered label: "Gaming PC · DisplayPort" + inline audio toggle */}
         <div
           className={`flex items-center justify-center gap-1.5 max-w-full ${
-            threeWay || compact ? "flex-col gap-0.5" : "flex-row"
+            stacked || compact ? "flex-col gap-0.5" : "flex-row"
           }`}
         >
           <div className="flex items-center gap-1.5 min-w-0 max-w-full">
-            {src && !compact && (
+            {src && !compact && !isSubPip && (
               <span style={{ color: "var(--text-secondary)" }} className="shrink-0">
                 <PortGlyph source={src} className="w-3.5 h-3.5" />
               </span>
@@ -163,12 +164,12 @@ export function MonitorCanvas({
             <span
               style={{ color: "var(--text-primary)" }}
               className={`font-medium truncate leading-tight ${
-                compact ? "text-[10.5px]" : threeWay ? "text-xs" : "text-[13px]"
+                compact ? "text-[10.5px]" : stacked ? "text-xs" : "text-[13px]"
               }`}
             >
               {primaryLabel}
             </span>
-            {!compact && !threeWay && secondaryLabel && (
+            {!compact && !stacked && secondaryLabel && (
               <span
                 style={{ color: "var(--text-secondary)" }}
                 className="text-[12px] shrink-0"
@@ -178,7 +179,7 @@ export function MonitorCanvas({
             )}
           </div>
 
-          {!compact && threeWay && secondaryLabel && (
+          {!compact && stacked && secondaryLabel && secondaryLabel !== primaryLabel && (
             <span
               style={{ color: "var(--text-muted)" }}
               className="text-[10px] truncate"
@@ -187,7 +188,7 @@ export function MonitorCanvas({
             </span>
           )}
 
-          {compact && secondaryLabel && (
+          {compact && secondaryLabel && secondaryLabel !== primaryLabel && (
             <span
               style={{ color: "var(--text-muted)" }}
               className="text-[9px] truncate"
@@ -221,7 +222,7 @@ export function MonitorCanvas({
               className={`rounded-md transition-opacity cursor-pointer disabled:opacity-40 ${
                 compact
                   ? "absolute top-1 right-1 p-0.5"
-                  : threeWay
+                  : stacked
                   ? "absolute top-1.5 right-1.5 p-1"
                   : "p-1 shrink-0"
               } ${
