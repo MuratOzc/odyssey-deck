@@ -359,9 +359,13 @@ CoreSync). While CoreSync is on, all three are read-only; it can only be turned 
 - Whether `02` works while off with PiP remembered (it would save a mode switch).
 - What the PiP size and position writes do outside PiP.
 - What E2 values `0A`-`0F` and `20`+ do.
-- Where Local Dimming, Contrast Enhancer, PC/AV mode, Auto Source Switch+, the Off Timer's
-  on/off switch and the Eco Timer live. Each was changed in the menu while the 25 undecoded
-  codes were watched and none moved (`E4` did not follow PC/AV here).
+- Where Local Dimming, Contrast Enhancer and HDR Tone Mapping live. Each was changed in the
+  menu while every answering code that isn't decoded was watched, and none moved. Windows HDR
+  being on isn't reported either; the only visible effect is brightness (`10`) reading its
+  maximum, `0x32`, while HDR is on and returning to the user's value when it goes off.
+- Where PC/AV mode, Auto Source Switch+, the Off Timer's on/off switch and the Eco Timer live.
+  None moved on the 25 vendor and low-numbered codes watched during that pass (`E4` did not
+  follow PC/AV here); the remaining standard codes were not watched for these four.
 - Where response time and gamma live. Each was changed in the menu while every code that
   answers was being watched, and none moved, so they are not readable over DDC/CI. A write-only
   code can't be ruled out.
