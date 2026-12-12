@@ -47,11 +47,25 @@ export interface LightingStatus {
   colour: number | null;
 }
 
+export const PICTURE_MODES = [
+  "Entertain",
+  "Graphic",
+  "Eco",
+  "Game Standard",
+  "RPG",
+  "RTS",
+  "FPS",
+  "Sports",
+  "Original",
+  "Custom",
+] as const;
+
 export interface MonitorExtras {
   brightness: number | null;
   contrast: number | null;
   volume: number | null;
   muted: boolean | null;
+  pictureMode: number | null;
   sharpness: number | null;
   redGain: number | null;
   greenGain: number | null;

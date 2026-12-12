@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import {
   isThreeWayLayout,
+  PICTURE_MODES,
   presetMatchesStatus,
   type AppConfig,
   type AppSnapshot,
@@ -61,6 +62,7 @@ interface MainViewProps {
     channel: "red" | "green" | "blue"
   ) => (value: number) => Promise<void>;
   onMute: (muted: boolean) => void;
+  onPictureMode: (mode: number) => void;
   onToggleLighting: (on: boolean) => void;
   onLightingEffect: (effect: LightingEffect) => void;
   onLightingColour: (colour: number) => void;
@@ -90,6 +92,7 @@ export function MainView({
   onSharpness,
   onColourGain,
   onMute,
+  onPictureMode,
   onToggleLighting,
   onLightingEffect,
   onLightingColour,
@@ -407,6 +410,32 @@ export function MainView({
                 onChange={onVolume}
               />
             </div>
+          )}
+
+          {extras?.pictureMode != null && (
+            <label
+              style={{
+                background: "var(--surface-elevated)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="h-11 rounded-full border flex items-center gap-3 px-4 text-[13px] font-semibold"
+            >
+              <span style={{ color: "var(--text-muted)" }}>Picture Mode</span>
+              <select
+                value={extras.pictureMode}
+                disabled={busy}
+                onChange={(e) => onPictureMode(Number(e.target.value))}
+                style={{ color: "var(--text-primary)", colorScheme: "inherit" }}
+                className="flex-1 bg-transparent outline-none text-right cursor-pointer"
+              >
+                {PICTURE_MODES.map((name, index) => (
+                  <option key={name} value={index}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
 
           {(extras?.sharpness != null || extras?.muted != null) && (

@@ -45,6 +45,8 @@ export const api = {
     invoke<AppSnapshot>("set_sharpness_cmd", { value }),
   setColourGain: (channel: "red" | "green" | "blue", value: number) =>
     invoke<AppSnapshot>("set_colour_gain_cmd", { channel, value }),
+  setPictureMode: (mode: number) =>
+    invoke<AppSnapshot>("set_picture_mode_cmd", { mode }),
   setMuted: (muted: boolean) =>
     invoke<AppSnapshot>("set_muted_cmd", { muted }),
   setLightingOn: (on: boolean) =>

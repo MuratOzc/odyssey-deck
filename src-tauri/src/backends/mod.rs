@@ -168,6 +168,11 @@ impl MonitorController {
         self.transport.write_vcp(code, value as u16)
     }
 
+    pub fn set_picture_mode(&mut self, mode: u8) -> bool {
+        (mode as usize) < PICTURE_MODES.len()
+            && self.transport.write_vcp(VCP_PICTURE_MODE, mode as u16)
+    }
+
     pub fn set_muted(&mut self, muted: bool) -> bool {
         self.transport
             .write_vcp(VCP_MUTE, if muted { MUTE_ON } else { MUTE_OFF_WRITE })
@@ -295,17 +300,21 @@ mod live_tests {
                 }
                 "watch" => {
                     let secs: u64 = parts[1].parse().expect("seconds");
-                    let codes: Vec<u8> = KNOWN_CODES
-                        .iter()
-                        .chain(STANDARD_CODES.iter())
-                        .map(|&(c, _)| c)
-                        .chain((0xE0..=0xFFu8).filter(|&c| !is_known(c)))
-                        .collect();
+                    let codes: Vec<u8> = match parts.get(2) {
+                        Some(list) => list.split(',').map(hex8).collect(),
+                        None => KNOWN_CODES
+                            .iter()
+                            .chain(STANDARD_CODES.iter())
+                            .map(|&(c, _)| c)
+                            .chain((0xE0..=0xFFu8).filter(|&c| !is_known(c)))
+                            .collect(),
+                    };
                     let mut last: std::collections::BTreeMap<u8, u16> = Default::default();
                     let start = std::time::Instant::now();
                     let mut first = true;
                     while start.elapsed().as_secs() < secs {
                         for &code in &codes {
+                            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
                             let Some(v) = ctrl.transport.read_vcp(code) else { continue };
                             let old = last.insert(code, v);
                             if !first && old != Some(v) {

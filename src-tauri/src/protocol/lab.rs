@@ -9,6 +9,7 @@ pub const KNOWN_CODES: &[(u8, &str)] = &[
     (VCP_RED_GAIN, "Red gain"),
     (VCP_GREEN_GAIN, "Green gain"),
     (VCP_BLUE_GAIN, "Blue gain"),
+    (VCP_PICTURE_MODE, "Picture mode"),
     (VCP_MAIN_INPUT, "Main input (MCCS)"),
     (VCP_VOLUME, "Volume"),
     (VCP_SHARPNESS, "Sharpness"),
@@ -34,7 +35,6 @@ pub const STANDARD_CODES: &[(u8, &str)] = &[
     (0x25, "Undecoded"),
     (0x2B, "Undecoded"),
     (0x2C, "Undecoded"),
-    (0x2D, "Undecoded"),
     (0x2E, "Undecoded"),
     (0x2F, "Undecoded"),
     (0xB0, "Settings store"),
@@ -46,7 +46,7 @@ pub const STANDARD_CODES: &[(u8, &str)] = &[
     (0xCC, "OSD language"),
     (0xD6, "Power mode"),
     (0xDB, "Image mode"),
-    (0xDC, "Display application"),
+    (0xDC, "Picture mode (read-only mirror)"),
     (0xDF, "VCP version"),
 ];
 
@@ -54,7 +54,10 @@ pub fn describe_standard(code: u8, raw: u16) -> Option<String> {
     let text = match code {
         0x0A => "Eye Saver on other Samsung models; unconfirmed here".to_string(),
         0x14 => "advertised values 05, 08, 0B, 0C".to_string(),
-        0x2D => "picture mode on other Samsung models; unconfirmed here".to_string(),
+        0xDC => match PICTURE_MODES.get(raw as usize) {
+            Some(name) => format!("{} · mirrors 2D, ignores writes", name),
+            None => "mirrors picture mode (2D)".to_string(),
+        },
         0x2F => "Black Equalizer on other Samsung models; unconfirmed here".to_string(),
         0xDF => format!("MCCS {}.{}", raw >> 8, raw & 0xFF),
         _ => return None,
@@ -99,6 +102,10 @@ pub fn describe_known(code: u8, raw: u16) -> Option<String> {
         VCP_CONTRAST => level(raw, MAX_CONTRAST),
         VCP_VOLUME => level(raw, MAX_VOLUME),
         VCP_SHARPNESS => level(raw, MAX_SHARPNESS),
+        VCP_PICTURE_MODE => PICTURE_MODES
+            .get(raw as usize)
+            .map(|name| name.to_string())
+            .unwrap_or_else(|| "unknown mode".to_string()),
         VCP_RED_GAIN | VCP_GREEN_GAIN | VCP_BLUE_GAIN => level(raw, MAX_COLOUR_GAIN),
         VCP_MUTE => match raw {
             MUTE_ON => "Muted".to_string(),

@@ -238,7 +238,12 @@ where
         MUTE_OFF => Some(false),
         _ => None,
     });
+    let picture_mode = read_vcp(VCP_PICTURE_MODE)
+        .await
+        .map(|v| (v & 0xFF) as u8)
+        .filter(|&v| (v as usize) < PICTURE_MODES.len());
     MonitorExtras {
+        picture_mode,
         brightness: level[0],
         contrast: level[1],
         volume: level[2],

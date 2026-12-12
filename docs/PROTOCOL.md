@@ -273,6 +273,7 @@ standard codes it does list, with the ranges the monitor reports:
 | `12` | Contrast | 0-50 | |
 | `14` | Colour preset | `05`, `08`, `0B`, `0C` advertised | read `01` with maximum `04` here, so the readback doesn't use the advertised values; not written |
 | `16` `18` `1A` | Red, green, blue gain | 0-100 | all read 50 at defaults |
+| `2D` | Picture mode | 0-9 | not in the capabilities string. `00` Entertain, `01` Graphic, `02` Eco, `03` Game Standard, `04` RPG, `05` RTS, `06` FPS, `07` Sports, `08` Original, `09` Custom: the menu's order, measured by stepping through it. Brightness and other settings change with the mode |
 | `62` | Volume | 0-100 | |
 | `87` | Sharpness | 0-20 | read 10 at default |
 | `8D` | Mute | | write `01` to mute, `02` to unmute; reads back `01` muted, `00` not muted. A write of `00` is ignored. Confirmed by readback only, not by ear |
@@ -291,7 +292,6 @@ value and reported maximum:
 | `25` | 4 | `0x17` | |
 | `2B` | 2 | 1 | |
 | `2C` | 1 | 1 | |
-| `2D` | 8 | 10 | picture mode on other Samsung models |
 | `2E` | 1 | 3 | |
 | `2F` | 5 | 10 | Black Equalizer on other Samsung models |
 | `B6` | 3 | 9 | display technology (MCCS: 3 = LCD) |
@@ -299,10 +299,11 @@ value and reported maximum:
 | `C6`, `C9` | 1 | 1 | |
 | `CA` | 2 | 2 | OSD enabled |
 | `DB` | 1 | 9 | |
-| `DC` | 8 | `0xFF` | |
+| `DC` | 8 | `0xFF` | read-only mirror of picture mode (`2D`); a write is accepted but ignored |
 | `DF` | `0x0200` | | MCCS version 2.0 |
 
-None of the guesses has been checked against the menu. The Protocol Lab highlights codes whose
+None of the guesses has been checked against the menu. Reading all of these back to back makes
+the monitor close its on-screen menu; a handful of codes with a pause between reads does not. The Protocol Lab highlights codes whose
 value changed since the previous scan, so changing one setting in the menu and scanning again
 shows which code it lives on.
 

@@ -535,6 +535,23 @@ pub async fn set_colour_gain_cmd(
 }
 
 #[tauri::command]
+pub async fn set_picture_mode_cmd(app: AppHandle, mode: u8) -> Result<AppSnapshot, String> {
+    let state = app.state::<AppState>();
+    let extras = {
+        let mut ctrl = state.controller.lock().await;
+        if !ctrl.set_picture_mode(mode) {
+            return Err("The monitor didn't accept the picture mode change.".into());
+        }
+        tokio::time::sleep(Duration::from_millis(1_500)).await;
+        ctrl.get_extras().await
+    };
+    *state.extras.lock().await = Some(extras);
+    let snap = build_snapshot(&state).await;
+    let _ = app.emit("state-updated", &snap);
+    Ok(snap)
+}
+
+#[tauri::command]
 pub async fn set_muted_cmd(app: AppHandle, muted: bool) -> Result<AppSnapshot, String> {
     let state = app.state::<AppState>();
     let ok = {

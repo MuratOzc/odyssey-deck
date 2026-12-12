@@ -272,6 +272,7 @@ pub struct MonitorExtras {
     pub contrast: Option<u8>,
     pub volume: Option<u8>,
     pub muted: Option<bool>,
+    pub picture_mode: Option<u8>,
     pub sharpness: Option<u8>,
     pub red_gain: Option<u8>,
     pub green_gain: Option<u8>,
@@ -322,6 +323,7 @@ pub const VCP_VOLUME: u8 = 0x62;
 pub const VCP_RED_GAIN: u8 = 0x16;
 pub const VCP_GREEN_GAIN: u8 = 0x18;
 pub const VCP_BLUE_GAIN: u8 = 0x1A;
+pub const VCP_PICTURE_MODE: u8 = 0x2D;
 pub const VCP_SHARPNESS: u8 = 0x87;
 pub const VCP_MUTE: u8 = 0x8D;
 pub const VCP_MAIN_INPUT: u8 = 0x60;
@@ -336,6 +338,18 @@ pub const E3_SWAP_PANES: u16 = 0x1000;
 pub const MAX_BRIGHTNESS: u8 = 50;
 pub const MAX_CONTRAST: u8 = 50;
 pub const MAX_VOLUME: u8 = 100;
+pub const PICTURE_MODES: [&str; 10] = [
+    "Entertain",
+    "Graphic",
+    "Eco",
+    "Game Standard",
+    "RPG",
+    "RTS",
+    "FPS",
+    "Sports",
+    "Original",
+    "Custom",
+];
 pub const MAX_SHARPNESS: u8 = 20;
 pub const MAX_COLOUR_GAIN: u8 = 100;
 pub const MUTE_ON: u16 = 0x01;
