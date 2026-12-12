@@ -280,6 +280,23 @@ pub struct MonitorExtras {
     pub lighting: Option<LightingStatus>,
 }
 
+impl MonitorExtras {
+    pub fn or_previous(self, previous: MonitorExtras) -> MonitorExtras {
+        MonitorExtras {
+            brightness: self.brightness.or(previous.brightness),
+            contrast: self.contrast.or(previous.contrast),
+            volume: self.volume.or(previous.volume),
+            muted: self.muted.or(previous.muted),
+            picture_mode: self.picture_mode.or(previous.picture_mode),
+            sharpness: self.sharpness.or(previous.sharpness),
+            red_gain: self.red_gain.or(previous.red_gain),
+            green_gain: self.green_gain.or(previous.green_gain),
+            blue_gain: self.blue_gain.or(previous.blue_gain),
+            lighting: self.lighting.or(previous.lighting),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum TransportKind {

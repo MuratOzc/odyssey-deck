@@ -7,7 +7,9 @@ import {
   Edit3,
   Loader2,
   ArrowLeftRight,
+  ChevronDown,
   Focus,
+  Image as ImageIcon,
   Minus,
   Plus,
   RefreshCw,
@@ -103,6 +105,7 @@ export function MainView({
   onClearError,
 }: MainViewProps) {
   const [lightingExpanded, setLightingExpanded] = useState(false);
+  const [pictureExpanded, setPictureExpanded] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editingPreset, setEditingPreset] = useState<Preset | null | undefined>(
     undefined
@@ -413,29 +416,64 @@ export function MainView({
           )}
 
           {extras?.pictureMode != null && (
-            <label
+            <div
               style={{
                 background: "var(--surface-elevated)",
                 borderColor: "var(--border-subtle)",
-                color: "var(--text-primary)",
               }}
-              className="h-11 rounded-full border flex items-center gap-3 px-4 text-[13px] font-semibold"
+              className={`border ${
+                pictureExpanded ? "rounded-2xl" : "rounded-full"
+              }`}
             >
-              <span style={{ color: "var(--text-muted)" }}>Picture Mode</span>
-              <select
-                value={extras.pictureMode}
-                disabled={busy}
-                onChange={(e) => onPictureMode(Number(e.target.value))}
-                style={{ color: "var(--text-primary)", colorScheme: "inherit" }}
-                className="flex-1 bg-transparent outline-none text-right cursor-pointer"
+              <button
+                type="button"
+                aria-expanded={pictureExpanded}
+                onClick={() => setPictureExpanded((v) => !v)}
+                style={{ color: "var(--text-primary)" }}
+                className="w-full h-11 flex items-center gap-2.5 px-4 text-[13px] font-semibold cursor-pointer"
               >
-                {PICTURE_MODES.map((name, index) => (
-                  <option key={name} value={index}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <ImageIcon className="w-[17px] h-[17px]" />
+                <span>{PICTURE_MODES[extras.pictureMode]}</span>
+                <span
+                  style={{ color: "var(--text-muted)" }}
+                  className="font-medium"
+                >
+                  Picture Mode
+                </span>
+                <ChevronDown
+                  style={{ color: "var(--text-muted)" }}
+                  className={`ml-auto w-4 h-4 transition-transform ${
+                    pictureExpanded ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {pictureExpanded && (
+                <div className="px-4 pb-4 pt-1 flex flex-wrap gap-1.5">
+                  {PICTURE_MODES.map((name, index) => {
+                    const active = extras.pictureMode === index;
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onPictureMode(index)}
+                        style={{
+                          background: active
+                            ? "var(--inv-bg)"
+                            : "var(--surface-control)",
+                          color: active
+                            ? "var(--inv-text)"
+                            : "var(--text-secondary)",
+                        }}
+                        className="px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer disabled:opacity-45"
+                      >
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           )}
 
           {(extras?.sharpness != null || extras?.muted != null) && (

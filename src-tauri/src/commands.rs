@@ -537,15 +537,31 @@ pub async fn set_colour_gain_cmd(
 #[tauri::command]
 pub async fn set_picture_mode_cmd(app: AppHandle, mode: u8) -> Result<AppSnapshot, String> {
     let state = app.state::<AppState>();
-    let extras = {
+    let ok = {
         let mut ctrl = state.controller.lock().await;
-        if !ctrl.set_picture_mode(mode) {
-            return Err("The monitor didn't accept the picture mode change.".into());
-        }
-        tokio::time::sleep(Duration::from_millis(1_500)).await;
+        ctrl.set_picture_mode(mode)
+    };
+    if !ok {
+        return Err("The monitor didn't accept the picture mode change.".into());
+    }
+    if let Some(ex) = state.extras.lock().await.as_mut() {
+        ex.picture_mode = Some(mode);
+    }
+    emit_snapshot(&app).await;
+
+    tokio::time::sleep(Duration::from_millis(1_000)).await;
+    let fresh = {
+        let mut ctrl = state.controller.lock().await;
         ctrl.get_extras().await
     };
-    *state.extras.lock().await = Some(extras);
+    {
+        let mut guard = state.extras.lock().await;
+        let merged = match guard.take() {
+            Some(old) => fresh.or_previous(old),
+            None => fresh,
+        };
+        *guard = Some(merged);
+    }
     let snap = build_snapshot(&state).await;
     let _ = app.emit("state-updated", &snap);
     Ok(snap)
