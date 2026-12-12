@@ -347,20 +347,15 @@ export const LIGHTING_EFFECTS: {
 export const PALETTE_COLUMNS = 13;
 export const PALETTE_ROWS = 4;
 
-const PALETTE_HUES = [0, 18, 35, 55, 90, 130, 165, 195, 225, 260, 285, 320];
-const PALETTE_LIGHTNESS = [58, 48, 38, 28];
+const PALETTE = [
+  "#ff0000", "#ff2100", "#ff4e00", "#ffa500", "#b5ff00", "#5eff00", "#00b1ff", "#4466ff", "#2931ff", "#8000bf", "#dd0098", "#ff0098", "#ffffff",
+  "#ff2131", "#ff4e29", "#ff6f29", "#ffb929", "#ffff18", "#ceff10", "#84ceff", "#6f8cff", "#7b73ff", "#eb32ff", "#dd2198", "#ff258c", "#8c8c8c",
+  "#8c0000", "#d22100", "#c95600", "#a57b00", "#b1a900", "#5a7f00", "#007fc1", "#3d5694", "#1a2198", "#50007f", "#770031", "#9c007f", "#1c1c1c",
+  "#3d0000", "#901100", "#522500", "#675600", "#564600", "#294200", "#003d7f", "#1f315e", "#0c1046", "#25003f", "#330010", "#5e0042", "#000000",
+];
 
 export function paletteSwatchColor(index: number): string {
-  const row = Math.floor(index / PALETTE_COLUMNS);
-  const col = index % PALETTE_COLUMNS;
-  const clampedRow = Math.max(0, Math.min(PALETTE_ROWS - 1, row));
-  if (col >= PALETTE_HUES.length) {
-    const gray = [94, 76, 56, 36][clampedRow];
-    return `hsl(0, 0%, ${gray}%)`;
-  }
-  const hue = PALETTE_HUES[col];
-  const lightness = PALETTE_LIGHTNESS[clampedRow];
-  return `hsl(${hue}, 95%, ${lightness}%)`;
+  return PALETTE[Math.max(0, Math.min(PALETTE.length - 1, index))];
 }
 
 export function isThreeWayLayout(layout: Layout): boolean {

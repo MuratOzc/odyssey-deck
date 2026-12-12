@@ -238,10 +238,10 @@ export function LightingDrawer({
                     onClick={() => onColour(idx)}
                     title={`Colour #${idx}`}
                     style={{ backgroundColor: paletteSwatchColor(idx) }}
-                    className={`aspect-square rounded-full transition-transform cursor-pointer disabled:opacity-45 ${
+                    className={`aspect-square rounded-full border border-[var(--border-strong)] transition-transform cursor-pointer disabled:opacity-45 ${
                       selected
                         ? "scale-115 ring-2 ring-white ring-offset-2 ring-offset-[var(--surface-elevated)]"
-                        : "opacity-85 hover:opacity-100 hover:scale-110"
+                        : "hover:scale-110"
                     }`}
                   />
                 );
