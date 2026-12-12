@@ -168,6 +168,28 @@ impl MonitorController {
         self.transport.write_vcp(code, value as u16)
     }
 
+    /// The levels the monitor keeps per picture mode; everything else is left as None.
+    pub fn get_picture_levels(&mut self) -> MonitorExtras {
+        let mut read = |code: u8, max: u8| {
+            self.transport
+                .read_vcp(code)
+                .map(|v| (v & 0xFF) as u8)
+                .filter(|&v| v <= max)
+        };
+        MonitorExtras {
+            brightness: read(VCP_BRIGHTNESS, MAX_BRIGHTNESS),
+            contrast: read(VCP_CONTRAST, MAX_CONTRAST),
+            sharpness: read(VCP_SHARPNESS, MAX_SHARPNESS),
+            red_gain: read(VCP_RED_GAIN, MAX_COLOUR_GAIN),
+            green_gain: read(VCP_GREEN_GAIN, MAX_COLOUR_GAIN),
+            blue_gain: read(VCP_BLUE_GAIN, MAX_COLOUR_GAIN),
+            volume: None,
+            muted: None,
+            picture_mode: None,
+            lighting: None,
+        }
+    }
+
     pub fn set_picture_mode(&mut self, mode: u8) -> bool {
         (mode as usize) < PICTURE_MODES.len()
             && self.transport.write_vcp(VCP_PICTURE_MODE, mode as u16)
