@@ -246,7 +246,11 @@ A read-only scan of `E0`-`FF` found these answering besides E2, E3 and E8: `E0`,
 `FD`, `FE` (some only intermittently). `F8`-`FA` are the rear lighting (below); the others'
 meanings are unknown. What's been seen:
 
-- `ED`, `EE` and `EF` read `0x00FD` while PBP/PiP is on and `0x0000` while off.
+- `ED`, `EE` and `EF` read `0x00FD` while PBP/PiP is on. While off, `ED` reads `0x0000`;
+  `EE` steps through the same four words on successive reads (`0x466A`, `0x61AB`, `0x0BC6`,
+  `0x2362`, maximum 3) and `EF` alternates between `0x0000` and `0x2000`. The words never
+  changed with any setting, so `EE` looks like a small fixed data block read out a word at a
+  time, not a setting.
 - `F2` is Adaptive-Sync: `01` on, `00` off, read and write. Turning it off reads back at once;
   turning it on took more than 5 s to read back `01`. The menu greys out response time while it
   is on.
@@ -352,9 +356,9 @@ CoreSync). While CoreSync is on, all three are read-only; it can only be turned 
 - Whether `02` works while off with PiP remembered (it would save a mode switch).
 - What the PiP size and position writes do outside PiP.
 - What E2 values `0A`-`0F` and `20`+ do.
-- Where response time lives (and gamma, which hasn't been looked for). Changing response time
-  in the menu moved none of `0A`, `0C`, `0D`, `0F`, `14`, `23`,
-  `25`, `2B`, `2C`, `2E`, `2F`, `E4`, `EB`, `ED`, `F1`, `FE`.
+- Where response time and gamma live. Each was changed in the menu while every code that
+  answers was being watched, and none moved, so they are not readable over DDC/CI. A write-only
+  code can't be ruled out.
 - Timing on Linux (`ddcutil`) and macOS (`betterdisplaycli`).
 - The off-state readback for layouts 5 and 6 (`0x390A`, `0x390C` expected but not seen).
 
