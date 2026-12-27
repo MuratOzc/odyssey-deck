@@ -61,6 +61,10 @@ export function App() {
   const [progressStep, setProgressStep] = useState<string | null>(null);
   const [safetySeconds, setSafetySeconds] = useState<number | null>(null);
   const revertTargetRef = useRef<MonitorStatus | null>(null);
+  const keepSafety = useCallback(() => {
+    revertTargetRef.current = null;
+    setSafetySeconds(null);
+  }, []);
   const [levelsPending, setLevelsPending] = useState(false);
   const modeLevelsRef = useRef<Record<number, ModeLevels>>({});
 
@@ -95,6 +99,7 @@ export function App() {
         setProgressStep(p.busy ? p.step : null);
       })
       .then((u) => unsubs.push(u));
+    void api.onPresetApplying(keepSafety).then((u) => unsubs.push(u));
     void api
       .onFlyoutOpened(() => {
         if (mode === "flyout") {
@@ -106,7 +111,7 @@ export function App() {
     return () => {
       unsubs.forEach((u) => u());
     };
-  }, [mode]);
+  }, [mode, keepSafety]);
 
   const handleRevertSafety = useCallback(() => {
     const prev = revertTargetRef.current;
@@ -134,11 +139,6 @@ export function App() {
       revertTargetRef.current = prevStatus;
       setSafetySeconds(SAFETY_COUNTDOWN_SECS);
     }
-  };
-
-  const keepSafety = () => {
-    revertTargetRef.current = null;
-    setSafetySeconds(null);
   };
 
   const handleRefresh = (rediscover = false) => {

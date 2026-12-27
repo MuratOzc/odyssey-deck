@@ -135,6 +135,7 @@ pub async fn apply_preset_by_id_internal(app: &AppHandle, preset_id: &str) -> Re
             .ok_or_else(|| format!("Preset '{}' not found", preset_id))?
     };
 
+    let _ = app.emit("preset-applying", ());
     apply_preset_internal(app, preset).await
 }
 

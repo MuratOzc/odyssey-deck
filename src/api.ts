@@ -110,6 +110,8 @@ export const api = {
     listen<AppSnapshot>("state-updated", (e) => cb(e.payload)),
   onOperationProgress: (cb: (p: OperationProgress) => void): Promise<UnlistenFn> =>
     listen<OperationProgress>("operation-progress", (e) => cb(e.payload)),
+  onPresetApplying: (cb: () => void): Promise<UnlistenFn> =>
+    listen("preset-applying", () => cb()),
   onFlyoutOpened: (cb: () => void): Promise<UnlistenFn> =>
     listen("flyout-opened", () => cb()),
 };
