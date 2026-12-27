@@ -82,6 +82,7 @@ const presets = [
     lighting: null,
     hotkey: "Ctrl+Alt+1",
     settings: {},
+    askToKeep: true,
     accent: "#e6a96c",
   },
   {
@@ -94,6 +95,7 @@ const presets = [
     lighting: { on: true, effect: "COMET", colour: 3 },
     hotkey: "Ctrl+Alt+2",
     settings: { pictureMode: 6, contrast: 42, sharpness: 12, adaptiveSync: true, blackEqualizer: 7, aimPoint: 2 },
+    askToKeep: true,
     accent: "#e6a96c",
   },
   {
@@ -106,6 +108,7 @@ const presets = [
     lighting: null,
     hotkey: "Ctrl+Alt+3",
     settings: {},
+    askToKeep: true,
     accent: "#e6a96c",
   },
   {
@@ -118,6 +121,7 @@ const presets = [
     lighting: { on: false, effect: null, colour: null },
     hotkey: null,
     settings: {},
+    askToKeep: true,
     accent: "#e6a96c",
   },
 ];

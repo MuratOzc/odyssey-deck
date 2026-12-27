@@ -201,7 +201,7 @@ export function App() {
         if (rt != null && applied?.settings.adaptiveSync !== true) {
           setResponseTime(rt);
         }
-        armSafety(prev);
+        if (applied?.askToKeep !== false) armSafety(prev);
       })
       .catch(() => {});
   };

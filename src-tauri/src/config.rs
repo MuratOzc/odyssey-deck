@@ -56,6 +56,8 @@ pub struct Preset {
     #[serde(default)]
     pub settings: PresetSettings,
     pub hotkey: Option<String>,
+    #[serde(default = "default_ask_to_keep")]
+    pub ask_to_keep: bool,
     pub accent: String,
 }
 
@@ -71,6 +73,10 @@ pub struct AppConfig {
     pub betterdisplaycli_path: String,
     #[serde(default = "default_check_updates")]
     pub check_updates: bool,
+}
+
+fn default_ask_to_keep() -> bool {
+    true
 }
 
 fn default_check_updates() -> bool {

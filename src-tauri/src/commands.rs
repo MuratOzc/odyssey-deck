@@ -521,6 +521,7 @@ pub async fn revert_status_cmd(
         lighting: None,
         settings: Default::default(),
         hotkey: None,
+        ask_to_keep: false,
         accent: "#38bdf8".into(),
     };
     apply_preset_internal(&app, synthetic).await

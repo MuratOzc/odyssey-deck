@@ -179,6 +179,7 @@ export interface Preset {
   lighting: PresetLighting | null;
   settings: PresetSettings;
   hotkey: string | null;
+  askToKeep: boolean;
   accent: string;
 }
 

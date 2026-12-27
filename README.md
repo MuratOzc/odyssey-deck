@@ -39,7 +39,8 @@ It is an unofficial, community-built tool and is not affiliated with or endorsed
 - **Tray flyout.** Left-click the tray icon for presets, brightness, contrast and lighting without
   opening the full window. It closes itself when you click away.
 - **Safe mode.** After a layout or input change, a 15-second countdown reverts it unless you
-  confirm, in case the new layout leaves you without a picture.
+  confirm, in case the new layout leaves you without a picture. Turn off "Ask to keep changes" on a
+  preset to skip the countdown for it, for example when switching between PCs like a KVM.
 - **Works when DisplayPort 2.1 won't.** At full resolution and refresh rate the monitor stops
   answering DDC/CI over DisplayPort 2.1. On Windows with an NVIDIA card, Odyssey Deck falls back
   to a second cable through NVAPI — see [DisplayPort 2.1](#displayport-21).

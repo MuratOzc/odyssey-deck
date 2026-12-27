@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Keyboard, SlidersHorizontal, Sparkles, Sun, X } from "lucide-react";
+import { Keyboard, ShieldCheck, SlidersHorizontal, Sparkles, Sun, X } from "lucide-react";
 import {
   AIM_POINTS,
   ALL_LAYOUTS,
@@ -91,6 +91,7 @@ export function PresetModal({
     ...initial?.settings,
   });
   const [hotkey, setHotkey] = useState<string>(initial?.hotkey ?? "");
+  const [askToKeep, setAskToKeep] = useState(initial?.askToKeep ?? true);
   const [recordingHotkey, setRecordingHotkey] = useState(false);
 
   const meta = LAYOUT_META[layout];
@@ -145,6 +146,7 @@ export function PresetModal({
         : null,
       settings,
       hotkey: hotkey.trim() || null,
+      askToKeep,
       accent: "#e6a96c",
     };
     onSave(preset);
@@ -601,6 +603,40 @@ export function PresetModal({
             )}
           </div>
         </div>
+
+        <label
+          style={{
+            background: "var(--surface-elevated)",
+            borderColor: "var(--border-subtle)",
+          }}
+          className="rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer"
+        >
+          <div className="flex items-center gap-2">
+            <ShieldCheck
+              style={{ color: "var(--text-muted)" }}
+              className="w-4 h-4 shrink-0"
+            />
+            <div>
+              <div
+                style={{ color: "var(--text-primary)" }}
+                className="text-xs font-medium"
+              >
+                Ask to keep changes
+              </div>
+              <div
+                style={{ color: "var(--text-muted)" }}
+                className="text-[11px]"
+              >
+                Safe Mode reverts this preset after 15s unless you confirm
+              </div>
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            checked={askToKeep}
+            onChange={(e) => setAskToKeep(e.target.checked)}
+          />
+        </label>
 
         {/* Footer */}
         <div

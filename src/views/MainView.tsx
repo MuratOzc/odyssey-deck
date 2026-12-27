@@ -164,6 +164,7 @@ export function MainView({
           : null,
       settings: currentSettings,
       hotkey: null,
+      askToKeep: true,
       accent: "#e6a96c",
     });
   };
