@@ -144,7 +144,7 @@ async fn apply_preset_internal(app: &AppHandle, preset: Preset) -> Result<AppSna
     *state.last_error.lock().await = None;
     set_busy(app, Some(&format!("Applying '{}'…", preset.name))).await;
 
-    let result: Result<(), String> = {
+    let result: Result<(), String> = async {
         let mut ctrl = state.controller.lock().await;
         let current = ctrl.get_status().await;
 
@@ -294,7 +294,8 @@ async fn apply_preset_internal(app: &AppHandle, preset: Preset) -> Result<AppSna
         }
 
         Ok(())
-    };
+    }
+    .await;
 
     if let Err(err) = result {
         *state.last_error.lock().await = Some(err.clone());
