@@ -246,7 +246,7 @@ try {
     await tab("Presets");
     console.log("edit preset:", await click(m, `document.querySelectorAll('button[title="Edit preset"]')[1]`));
     await sleep(500);
-    await shot(m, "preset-editor-dark.png", 680, 1120);
+    await shot(m, "preset-editor-dark.png", 680, 1200);
     await m.eval(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
   }
   if (want("settings")) {
