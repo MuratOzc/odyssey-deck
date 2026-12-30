@@ -11,6 +11,9 @@ const PIP_INDEX: u8 = 7;
 pub trait VcpBus: Send {
     fn read_vcp(&mut self, code: u8) -> Option<u16>;
     fn write_vcp(&mut self, code: u8, value: u16) -> bool;
+    fn last_error(&self) -> Option<String> {
+        None
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -24,8 +27,11 @@ pub enum LayoutTiming {
         write_retry_ms: u64,
         unreadable_timeout_ms: u64,
     },
-    /// Fixed waits without heavy polling (Linux ddcutil / macOS betterdisplaycli).
+    /// Fixed waits between stages, then polls E2 for the result (Linux ddcutil / macOS betterdisplaycli).
     Fixed {
+        poll_ms: u64,
+        switch_timeout_ms: u64,
+        write_retry_ms: u64,
         after_remember_ms: u64,
         reread_delay_ms: u64,
         reread_attempts: usize,
@@ -46,6 +52,9 @@ impl LayoutTiming {
 
     pub const fn cli_fixed() -> Self {
         Self::Fixed {
+            poll_ms: 500,
+            switch_timeout_ms: 12_000,
+            write_retry_ms: 8_000,
             after_remember_ms: 1_000,
             reread_delay_ms: 500,
             reread_attempts: 2,
@@ -65,6 +74,11 @@ pub async fn set_layout<B: VcpBus + ?Sized, P: FnMut(&str)>(
         return confirm_e2(bus, timing, layout, |s| !s.on).await;
     }
 
+    let target_index = layout
+        .status_index()
+        .ok_or_else(|| format!("{} has no status index", layout.label()))?;
+    let is_target = |s: E2Status| s.on && s.layout_index == target_index;
+
     on_progress("Reading current monitor state…");
     let state = read_state(bus, timing).await;
 
@@ -72,7 +86,7 @@ pub async fn set_layout<B: VcpBus + ?Sized, P: FnMut(&str)>(
         if matches!(timing, LayoutTiming::Fixed { .. }) {
             on_progress(&format!("Sending {}…", layout.label()));
             send_e2(bus, timing, layout, layout.code()).await?;
-            return Ok(());
+            return confirm_e2(bus, timing, layout, is_target).await;
         }
         return Err(format!(
             "Couldn't read the monitor's current layout, so {} wasn't sent. Try again in a moment.",
@@ -80,11 +94,6 @@ pub async fn set_layout<B: VcpBus + ?Sized, P: FnMut(&str)>(
         ));
     };
 
-    let target_index = layout
-        .status_index()
-        .ok_or_else(|| format!("{} has no status index", layout.label()))?;
-
-    let is_target = |s: E2Status| s.on && s.layout_index == target_index;
     if is_target(state) {
         return Ok(());
     }
@@ -153,7 +162,8 @@ pub async fn set_layout<B: VcpBus + ?Sized, P: FnMut(&str)>(
             send_e2(bus, timing, layout, layout.code()).await?;
             tokio::time::sleep(Duration::from_millis(after_remember_ms)).await;
             on_progress("Turning PBP on…");
-            send_e2(bus, timing, layout, PBP_ON).await
+            send_e2(bus, timing, layout, PBP_ON).await?;
+            confirm_e2(bus, timing, layout, is_target).await
         }
         LayoutTiming::Confirm {
             poll_ms,
@@ -256,14 +266,16 @@ async fn send_e2<B: VcpBus + ?Sized>(
     if bus.write_vcp(VCP_LAYOUT, code) {
         return Ok(());
     }
-    let LayoutTiming::Confirm {
+    let (LayoutTiming::Confirm {
         poll_ms,
         write_retry_ms,
         ..
-    } = timing
-    else {
-        return Err(format!("Failed writing layout command for {}.", layout.label()));
-    };
+    }
+    | LayoutTiming::Fixed {
+        poll_ms,
+        write_retry_ms,
+        ..
+    }) = timing;
 
     let start = Instant::now();
     while start.elapsed() < Duration::from_millis(write_retry_ms) {
@@ -273,6 +285,15 @@ async fn send_e2<B: VcpBus + ?Sized>(
         }
     }
 
+    if matches!(timing, LayoutTiming::Fixed { .. }) {
+        if let Some(detail) = bus.last_error() {
+            return Err(format!(
+                "Failed writing layout command for {}: {}",
+                layout.label(),
+                detail
+            ));
+        }
+    }
     Err(format!(
         "The monitor stopped answering while switching to {}.",
         layout.label()
@@ -285,22 +306,31 @@ async fn confirm_e2<B: VcpBus + ?Sized, Pred: Fn(E2Status) -> bool>(
     layout: Layout,
     done: Pred,
 ) -> Result<(), String> {
-    let LayoutTiming::Confirm {
+    let (LayoutTiming::Confirm {
         poll_ms,
         switch_timeout_ms,
         ..
-    } = timing
-    else {
-        return Ok(());
-    };
-    if wait_for_e2(bus, poll_ms, switch_timeout_ms, done).await {
-        Ok(())
-    } else {
-        Err(format_e2_fail(
-            &format!("The monitor didn't switch to {}", layout.label()),
-            bus.read_vcp(VCP_LAYOUT),
-        ))
     }
+    | LayoutTiming::Fixed {
+        poll_ms,
+        switch_timeout_ms,
+        ..
+    }) = timing;
+    if wait_for_e2(bus, poll_ms, switch_timeout_ms, &done).await {
+        return Ok(());
+    }
+    let last = bus.read_vcp(VCP_LAYOUT);
+    if matches!(timing, LayoutTiming::Fixed { .. }) {
+        // The CLI can lose reads on a layout that did switch, so only a readable mismatch is a failure.
+        match last.and_then(decode_e2) {
+            Some(s) if !done(s) => {}
+            _ => return Ok(()),
+        }
+    }
+    Err(format_e2_fail(
+        &format!("The monitor didn't switch to {}", layout.label()),
+        last,
+    ))
 }
 
 async fn wait_for_e2<B: VcpBus + ?Sized, Pred: Fn(E2Status) -> bool>(
@@ -558,5 +588,106 @@ mod tests {
 
         assert_eq!(bus.writes, vec![(VCP_LAYOUT, 0x02), (VCP_LAYOUT, 0x06)]);
         assert_eq!(bus.e2, 0x3907);
+    }
+
+    /// Reports `before` for `stale_reads` reads after an accepted write, then `after`.
+    struct SettlingBus {
+        before: Option<u16>,
+        after: Option<u16>,
+        stale_reads: usize,
+        failing_writes: usize,
+        accepted: Vec<u16>,
+    }
+
+    impl VcpBus for SettlingBus {
+        fn read_vcp(&mut self, _code: u8) -> Option<u16> {
+            if self.accepted.is_empty() {
+                return self.before;
+            }
+            if self.stale_reads > 0 {
+                self.stale_reads -= 1;
+                return self.before;
+            }
+            self.after
+        }
+
+        fn write_vcp(&mut self, _code: u8, value: u16) -> bool {
+            if self.failing_writes > 0 {
+                self.failing_writes -= 1;
+                return false;
+            }
+            self.accepted.push(value);
+            true
+        }
+
+        fn last_error(&self) -> Option<String> {
+            Some("cli said no".into())
+        }
+    }
+
+    const FAST_CLI: LayoutTiming = LayoutTiming::Fixed {
+        poll_ms: 1,
+        switch_timeout_ms: 200,
+        write_retry_ms: 200,
+        after_remember_ms: 1,
+        reread_delay_ms: 1,
+        reread_attempts: 2,
+    };
+
+    fn settling(before: Option<u16>, after: Option<u16>) -> SettlingBus {
+        SettlingBus {
+            before,
+            after,
+            stale_reads: 3,
+            failing_writes: 0,
+            accepted: Vec::new(),
+        }
+    }
+
+    #[tokio::test]
+    async fn cli_waits_until_the_new_layout_is_reported() {
+        for (before, layout, after) in [
+            (0x3907, Layout::Pbp2LargeLeft, 0x3903),
+            (0x3900, Layout::Pbp2LargeLeft, 0x3903),
+            (0x3903, Layout::Off, 0x3902),
+        ] {
+            let mut bus = settling(Some(before), Some(after));
+            set_layout(&mut bus, layout, FAST_CLI, |_| {}).await.unwrap();
+            assert_eq!(bus.stale_reads, 0);
+            assert_eq!(bus.read_vcp(VCP_LAYOUT), Some(after));
+        }
+    }
+
+    #[tokio::test]
+    async fn cli_retries_a_failed_layout_write() {
+        let mut bus = settling(Some(0x3907), Some(0x3903));
+        bus.failing_writes = 2;
+        set_layout(&mut bus, Layout::Pbp2LargeLeft, FAST_CLI, |_| {})
+            .await
+            .unwrap();
+        assert_eq!(bus.accepted, vec![0x04]);
+    }
+
+    #[tokio::test]
+    async fn cli_write_failure_includes_the_tool_error() {
+        let mut bus = settling(Some(0x3907), None);
+        bus.failing_writes = usize::MAX;
+        let err = set_layout(&mut bus, Layout::Pbp2LargeLeft, FAST_CLI, |_| {})
+            .await
+            .unwrap_err();
+        assert!(err.contains("cli said no"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn cli_reports_a_layout_that_never_changed_but_allows_lost_reads() {
+        let mut stuck = settling(Some(0x3907), Some(0x3907));
+        assert!(set_layout(&mut stuck, Layout::Pbp2LargeLeft, FAST_CLI, |_| {})
+            .await
+            .is_err());
+
+        let mut unreadable = settling(None, None);
+        set_layout(&mut unreadable, Layout::Pbp2LargeLeft, FAST_CLI, |_| {})
+            .await
+            .unwrap();
     }
 }

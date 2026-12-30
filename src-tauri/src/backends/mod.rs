@@ -43,6 +43,10 @@ impl VcpBus for Box<dyn MonitorTransport> {
     fn write_vcp(&mut self, code: u8, value: u16) -> bool {
         (**self).write_vcp(code, value)
     }
+
+    fn last_error(&self) -> Option<String> {
+        (**self).last_error()
+    }
 }
 
 pub fn create_platform_transport(
