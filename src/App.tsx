@@ -67,8 +67,6 @@ export function App() {
     setSafetySeconds(null);
   }, []);
   const [levelsPending, setLevelsPending] = useState(false);
-  // A layout, input or preset change can take several seconds. Show it as busy at once and
-  // ignore further clicks until it finishes, instead of queueing a second run.
   const opRunning = useRef(false);
   const startOp = (step: string) => {
     if (opRunning.current) return false;
@@ -151,7 +149,7 @@ export function App() {
     if (snapshot.config.enableSafetyCountdown && prevStatus) {
       revertTargetRef.current = prevStatus;
       setSafetySeconds(SAFETY_COUNTDOWN_SECS);
-      // The change may have finished long after the click, so bring the countdown into view.
+      // Without this, a hidden countdown can run out and undo the change.
       const win = getCurrentWindow();
       void win
         .unminimize()

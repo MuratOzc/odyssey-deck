@@ -6,9 +6,7 @@ use crate::protocol::models::*;
 use crate::protocol::status::PollingConfig;
 use crate::protocol::writers::LayoutTiming;
 
-/// Runs the CLI. A trait so tests can stand in for BetterDisplay.
 pub trait CliRunner: Send {
-    /// Returns `(succeeded, stdout, stderr)`, or an error if the program couldn't be started.
     fn run(&mut self, exe: &str, args: &[&str]) -> std::io::Result<(bool, String, String)>;
 }
 
@@ -33,17 +31,13 @@ pub struct BetterDisplayTransport<R: CliRunner = SystemRunner> {
     write_settle: Duration,
     min_gap: Duration,
     last_cmd: Option<Instant>,
-    /// The previous read's code and value, for spotting late replies.
     last_reply: Option<(u8, u16)>,
 }
 
-/// Commands sent closer together than this sometimes get the previous command's reply: an E3
-/// read 10 ms after an E2 read returned E2's value, and a run of setting reads came back shifted
-/// by one code. DDC/CI asks for 40-50 ms between commands.
+/// Closer together than this, BetterDisplay can return the previous command's reply.
 const MIN_COMMAND_GAP: Duration = Duration::from_millis(50);
 
-/// Wait after a settings write (brightness, colour, lighting…). Layout and input writes keep
-/// the full `write_settle`, because the monitor needs time to switch.
+/// Too short for layout and input writes, which need the full write_settle.
 const SETTING_SETTLE: Duration = Duration::from_millis(100);
 
 /// Needed because apps started from Finder or the Dock get a PATH without these folders.
@@ -134,14 +128,7 @@ impl<R: CliRunner> BetterDisplayTransport<R> {
         }
     }
 
-    /// Runs `op --tagID=<monitor> rest…` against the G95NC.
-    ///
-    /// BetterDisplay's tagID is not stable: on macOS a PBP/PiP layout change re-enumerates the
-    /// display, and it comes back under a new tag (seen alternating 220 ↔ 106 between 2-way and
-    /// Single). A command sent to the old tag fails with "No display matched the selectors". So when
-    /// a command fails on a cached tag, look the monitor up again and, if its tag changed, retry
-    /// once. A command that fails on the old tag never reached the monitor, so retrying a write
-    /// can't apply it twice.
+    /// A layout change gives the monitor a new tagID, so a failed command looks it up again and retries once.
     fn run_on_monitor(&mut self, op: &str, rest: &[&str]) -> Option<String> {
         let had_cached = self.cached_tag_id.is_some();
         let tag = self.detect_tag_id(false)?;
@@ -149,7 +136,6 @@ impl<R: CliRunner> BetterDisplayTransport<R> {
             return Some(out);
         }
         if !had_cached {
-            // The tag was just found, so the failure isn't a stale tag.
             return None;
         }
         match self.detect_tag_id(true) {
@@ -181,8 +167,7 @@ impl<R: CliRunner> BetterDisplayTransport<R> {
                 return Some(tag.clone());
             }
         }
-        // Forget the old tag first, so a failed lookup shows as disconnected instead of
-        // continuing to use a tag that may belong to nothing.
+        // Cleared first so a failed lookup shows as disconnected.
         self.cached_tag_id = None;
         let output = self.run_cmd(&["get", "--identifiers"])?;
         for block in output.split("},{") {
@@ -236,8 +221,6 @@ impl<R: CliRunner> MonitorTransport for BetterDisplayTransport<R> {
 
     fn polling_config(&self) -> PollingConfig {
         PollingConfig {
-            // CLI reads take ~0.1 s and are reliable once spaced out, so poll like the other
-            // backends, with more attempts to keep a similar overall timeout.
             max_attempts: 40,
             poll_delay_ms: 300,
             zero_confirmations: 2,
@@ -250,11 +233,7 @@ impl<R: CliRunner> MonitorTransport for BetterDisplayTransport<R> {
 
     fn read_vcp(&mut self, code: u8) -> Option<u16> {
         let mut value = self.read_once(code)?;
-        // Through BetterDisplay a reply sometimes arrives one command late, so a read returns the
-        // previous code's value (an E3 read returning E2's 0x39xx, about one in five reads after
-        // E2, at any spacing). If the value matches the previous reply for another code, read
-        // again: the second read gets this code's own reply. Values that are really equal just
-        // cost one extra read.
+        // BetterDisplay sometimes returns the previous code's value, so a matching value is read again.
         if let Some((prev_code, prev_value)) = self.last_reply {
             if prev_code != code && prev_value == value {
                 value = self.read_once(code)?;
@@ -369,14 +348,12 @@ mod tests {
         assert_eq!(parse_bd_vcp("value: 0x3905"), Some(0x3905));
     }
 
-    /// Mimics BetterDisplay: the monitor answers only on its current tag.
     struct FakeBd {
         tag: Option<&'static str>,
         e2: u16,
         identifier_calls: usize,
         writes: Vec<String>,
         unsupported: Option<&'static str>,
-        /// Returned once instead of the real value, like a late reply.
         stale: Option<u16>,
         e3: u16,
     }
@@ -431,7 +408,6 @@ mod tests {
         assert_eq!(t.read_vcp(0xE2), Some(0x3905));
         assert_eq!(t.cached_tag_id.as_deref(), Some("220"));
 
-        // A layout change re-enumerates the display under a new tag.
         t.runner.tag = Some("106");
         t.runner.e2 = 0x3904;
         assert_eq!(t.read_vcp(0xE2), Some(0x3904));
@@ -452,7 +428,6 @@ mod tests {
         let mut t = transport(Some("220"));
         assert!(t.read_vcp(0xE2).is_some());
         let calls = t.runner.identifier_calls;
-        // The tag is still valid, but this code doesn't answer: one lookup, no second try.
         t.runner.unsupported = Some("--vcp=0x10");
         assert_eq!(t.read_vcp(0x10), None);
         assert_eq!(t.runner.identifier_calls, calls + 1);
@@ -480,7 +455,6 @@ mod tests {
         let mut t = transport(Some("220"));
         t.min_gap = Duration::from_millis(30);
         let start = Instant::now();
-        // Lookup (identifiers + probe) plus two reads: three gaps.
         assert!(t.read_vcp(0xE2).is_some());
         assert!(t.read_vcp(0xE3).is_some());
         assert!(start.elapsed() >= Duration::from_millis(90));

@@ -31,8 +31,7 @@ pub struct AppState {
     pub extras: Mutex<Option<MonitorExtras>>,
     pub last_error: Mutex<Option<String>>,
     pub busy: Mutex<Option<String>>,
-    /// Held while a preset is applied, so a second click, tray pick or hotkey doesn't queue up
-    /// and apply a preset again once the first finishes.
+    /// Held while a preset is applied, so a second one is refused instead of queued.
     pub preset_running: Mutex<()>,
 }
 
