@@ -12,18 +12,13 @@ pub struct BetterDisplayTransport {
     last_error: Option<String>,
 }
 
-/// Places the CLI is commonly found. An app started from Finder or the Dock gets a minimal PATH
-/// (`/usr/bin:/bin:/usr/sbin:/sbin`), so a bare `betterdisplaycli` would not be found even when
-/// BetterDisplay's installer has put it in `/usr/local/bin`. The app binary itself also accepts
-/// the same CLI commands.
+/// Needed because apps started from Finder or the Dock get a PATH without these folders.
 const CLI_FALLBACKS: &[&str] = &[
     "/usr/local/bin/betterdisplaycli",
     "/opt/homebrew/bin/betterdisplaycli",
     "/Applications/BetterDisplay.app/Contents/MacOS/BetterDisplay",
 ];
 
-/// Turns a configured CLI name into a runnable path. A value containing `/` is used as given;
-/// a bare name is looked up on PATH first, then in the usual install locations.
 fn resolve_cli_path(configured: &str) -> String {
     resolve_cli_path_with(configured, std::env::var_os("PATH"), CLI_FALLBACKS, |p| {
         std::path::Path::new(p).is_file()
@@ -235,7 +230,6 @@ mod tests {
 
     #[test]
     fn bare_name_falls_back_when_not_on_path() {
-        // Finder-launched apps get a PATH without /usr/local/bin.
         let path = Some(std::ffi::OsString::from("/usr/bin:/bin"));
         let got = resolve_cli_path_with("betterdisplaycli", path, FALLBACKS, |p| {
             p == Path::new("/usr/local/bin/betterdisplaycli")
