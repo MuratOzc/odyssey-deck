@@ -31,6 +31,8 @@ pub struct AppState {
     pub extras: Mutex<Option<MonitorExtras>>,
     pub last_error: Mutex<Option<String>>,
     pub busy: Mutex<Option<String>>,
+    /// Held while a preset is applied, so a second one is refused instead of queued.
+    pub preset_running: Mutex<()>,
 }
 
 impl AppState {
@@ -43,6 +45,7 @@ impl AppState {
             extras: Mutex::new(None),
             last_error: Mutex::new(None),
             busy: Mutex::new(None),
+            preset_running: Mutex::new(()),
         }
     }
 }
@@ -141,6 +144,9 @@ pub async fn apply_preset_by_id_internal(app: &AppHandle, preset_id: &str) -> Re
 
 async fn apply_preset_internal(app: &AppHandle, preset: Preset) -> Result<AppSnapshot, String> {
     let state = app.state::<AppState>();
+    let Ok(_running) = state.preset_running.try_lock() else {
+        return Err("A preset is already being applied.".into());
+    };
     *state.last_error.lock().await = None;
     set_busy(app, Some(&format!("Applying '{}'…", preset.name))).await;
 

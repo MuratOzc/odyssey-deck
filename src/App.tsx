@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getCurrentWindow, UserAttentionType } from "@tauri-apps/api/window";
 import { api } from "./api";
 import type {
   AppConfig,
@@ -66,6 +67,16 @@ export function App() {
     setSafetySeconds(null);
   }, []);
   const [levelsPending, setLevelsPending] = useState(false);
+  const opRunning = useRef(false);
+  const startOp = (step: string) => {
+    if (opRunning.current) return false;
+    opRunning.current = true;
+    setSnapshot((prev) => ({ ...prev, busy: true, busyStep: step }));
+    return true;
+  };
+  const endOp = () => {
+    opRunning.current = false;
+  };
   const modeLevelsRef = useRef<Record<number, ModeLevels>>({});
 
   useEffect(() => {
@@ -138,6 +149,14 @@ export function App() {
     if (snapshot.config.enableSafetyCountdown && prevStatus) {
       revertTargetRef.current = prevStatus;
       setSafetySeconds(SAFETY_COUNTDOWN_SECS);
+      // Without this, a hidden countdown can run out and undo the change.
+      const win = getCurrentWindow();
+      void win
+        .unminimize()
+        .then(() => win.show())
+        .then(() => win.setFocus())
+        .catch(() => {});
+      void win.requestUserAttention(UserAttentionType.Informational).catch(() => {});
     }
   };
 
@@ -147,35 +166,41 @@ export function App() {
 
   const handleSelectLayout = (layout: Layout) => {
     const prev = snapshot.status;
+    if (!startOp("Switching layout…")) return;
     void api
       .setLayout(layout)
       .then((snap) => {
         setSnapshot(snap);
         armSafety(prev);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(endOp);
   };
 
   const handleSelectPaneSource = (channel: PaneChannel, source: SourceCode) => {
     const prev = snapshot.status;
+    if (!startOp("Switching input…")) return;
     void api
       .setPaneSource(channel, source)
       .then((snap) => {
         setSnapshot(snap);
         armSafety(prev);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(endOp);
   };
 
   const handleSelectMainSource = (source: SourceCode) => {
     const prev = snapshot.status;
+    if (!startOp("Switching input…")) return;
     void api
       .setMainSource(source)
       .then((snap) => {
         setSnapshot(snap);
         armSafety(prev);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(endOp);
   };
 
   const handlePipInset = (change: { size?: number; position?: number }) => {
@@ -192,6 +217,8 @@ export function App() {
 
   const handleApplyPreset = (presetId: string) => {
     const prev = snapshot.status;
+    const name = snapshot.config.presets.find((p) => p.id === presetId)?.name ?? "preset";
+    if (!startOp(`Applying '${name}'…`)) return;
     void api
       .applyPreset(presetId)
       .then((snap) => {
@@ -203,7 +230,8 @@ export function App() {
         }
         if (applied?.askToKeep !== false) armSafety(prev);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(endOp);
   };
 
   const levelHandler =

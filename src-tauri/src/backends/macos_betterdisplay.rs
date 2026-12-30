@@ -1,16 +1,44 @@
 use std::process::Command;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::backends::MonitorTransport;
 use crate::protocol::models::*;
 use crate::protocol::status::PollingConfig;
 use crate::protocol::writers::LayoutTiming;
 
-pub struct BetterDisplayTransport {
+pub trait CliRunner: Send {
+    fn run(&mut self, exe: &str, args: &[&str]) -> std::io::Result<(bool, String, String)>;
+}
+
+pub struct SystemRunner;
+
+impl CliRunner for SystemRunner {
+    fn run(&mut self, exe: &str, args: &[&str]) -> std::io::Result<(bool, String, String)> {
+        let out = Command::new(exe).args(args).output()?;
+        Ok((
+            out.status.success(),
+            String::from_utf8_lossy(&out.stdout).to_string(),
+            String::from_utf8_lossy(&out.stderr).to_string(),
+        ))
+    }
+}
+
+pub struct BetterDisplayTransport<R: CliRunner = SystemRunner> {
+    runner: R,
     exe_path: String,
     cached_tag_id: Option<String>,
     last_error: Option<String>,
+    write_settle: Duration,
+    min_gap: Duration,
+    last_cmd: Option<Instant>,
+    last_reply: Option<(u8, u16)>,
 }
+
+/// Closer together than this, BetterDisplay can return the previous command's reply.
+const MIN_COMMAND_GAP: Duration = Duration::from_millis(50);
+
+/// Too short for layout and input writes, which need the full write_settle.
+const SETTING_SETTLE: Duration = Duration::from_millis(100);
 
 /// Needed because apps started from Finder or the Dock get a PATH without these folders.
 const CLI_FALLBACKS: &[&str] = &[
@@ -54,18 +82,40 @@ fn resolve_cli_path_with(
 
 impl BetterDisplayTransport {
     pub fn new(exe_path: String) -> Self {
+        let mut t =
+            Self::with_runner(resolve_cli_path(&exe_path), SystemRunner, Duration::from_millis(1500));
+        t.min_gap = MIN_COMMAND_GAP;
+        t
+    }
+}
+
+impl<R: CliRunner> BetterDisplayTransport<R> {
+    fn with_runner(exe_path: String, runner: R, write_settle: Duration) -> Self {
         Self {
-            exe_path: resolve_cli_path(&exe_path),
+            runner,
+            exe_path,
             cached_tag_id: None,
             last_error: None,
+            write_settle,
+            min_gap: Duration::ZERO,
+            last_cmd: None,
+            last_reply: None,
         }
     }
 
     fn run_cmd(&mut self, args: &[&str]) -> Option<String> {
-        match Command::new(&self.exe_path).args(args).output() {
-            Ok(out) if out.status.success() => Some(String::from_utf8_lossy(&out.stdout).to_string()),
-            Ok(out) => {
-                let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        if let Some(last) = self.last_cmd {
+            let since = last.elapsed();
+            if since < self.min_gap {
+                std::thread::sleep(self.min_gap - since);
+            }
+        }
+        let result = self.runner.run(&self.exe_path, args);
+        self.last_cmd = Some(Instant::now());
+        match result {
+            Ok((true, stdout, _)) => Some(stdout),
+            Ok((false, _, stderr)) => {
+                let err = stderr.trim().to_string();
                 if !err.is_empty() {
                     self.last_error = Some(err);
                 }
@@ -78,12 +128,47 @@ impl BetterDisplayTransport {
         }
     }
 
+    /// A layout change gives the monitor a new tagID, so a failed command looks it up again and retries once.
+    fn run_on_monitor(&mut self, op: &str, rest: &[&str]) -> Option<String> {
+        let had_cached = self.cached_tag_id.is_some();
+        let tag = self.detect_tag_id(false)?;
+        if let Some(out) = self.run_with_tag(op, &tag, rest) {
+            return Some(out);
+        }
+        if !had_cached {
+            return None;
+        }
+        match self.detect_tag_id(true) {
+            Some(new_tag) if new_tag != tag => self.run_with_tag(op, &new_tag, rest),
+            _ => None,
+        }
+    }
+
+    fn read_once(&mut self, code: u8) -> Option<u16> {
+        let vcp_arg = format!("--vcp=0x{:02X}", code);
+        let out = self.run_on_monitor("get", &["--feature=ddcAlt", &vcp_arg])?;
+        let value = parse_bd_vcp(&out);
+        if value.is_none() {
+            self.last_reply = None;
+        }
+        value
+    }
+
+    fn run_with_tag(&mut self, op: &str, tag: &str, rest: &[&str]) -> Option<String> {
+        let tag_arg = format!("--tagID={}", tag);
+        let mut args = vec![op, tag_arg.as_str()];
+        args.extend_from_slice(rest);
+        self.run_cmd(&args)
+    }
+
     fn detect_tag_id(&mut self, force: bool) -> Option<String> {
         if !force {
             if let Some(tag) = &self.cached_tag_id {
                 return Some(tag.clone());
             }
         }
+        // Cleared first so a failed lookup shows as disconnected.
+        self.cached_tag_id = None;
         let output = self.run_cmd(&["get", "--identifiers"])?;
         for block in output.split("},{") {
             if !block.to_ascii_lowercase().contains("g95nc") {
@@ -112,7 +197,7 @@ impl BetterDisplayTransport {
     }
 }
 
-impl MonitorTransport for BetterDisplayTransport {
+impl<R: CliRunner> MonitorTransport for BetterDisplayTransport<R> {
     fn transport_info(&self) -> TransportInfo {
         match &self.cached_tag_id {
             Some(tag) => TransportInfo {
@@ -136,9 +221,9 @@ impl MonitorTransport for BetterDisplayTransport {
 
     fn polling_config(&self) -> PollingConfig {
         PollingConfig {
-            max_attempts: 20,
-            poll_delay_ms: 1000,
-            zero_confirmations: 5,
+            max_attempts: 40,
+            poll_delay_ms: 300,
+            zero_confirmations: 2,
         }
     }
 
@@ -147,31 +232,37 @@ impl MonitorTransport for BetterDisplayTransport {
     }
 
     fn read_vcp(&mut self, code: u8) -> Option<u16> {
-        let tag = self.detect_tag_id(false)?;
-        let tag_arg = format!("--tagID={}", tag);
-        let vcp_arg = format!("--vcp=0x{:02X}", code);
-        let out = self.run_cmd(&["get", &tag_arg, "--feature=ddcAlt", &vcp_arg])?;
-        parse_bd_vcp(&out)
+        let mut value = self.read_once(code)?;
+        // BetterDisplay sometimes returns the previous code's value, so a matching value is read again.
+        if let Some((prev_code, prev_value)) = self.last_reply {
+            if prev_code != code && prev_value == value {
+                value = self.read_once(code)?;
+            }
+        }
+        self.last_reply = Some((code, value));
+        Some(value)
     }
 
     fn write_vcp(&mut self, code: u8, value: u16) -> bool {
-        let Some(tag) = self.detect_tag_id(false) else {
-            return false;
-        };
-        let tag_arg = format!("--tagID={}", tag);
+        self.last_reply = None;
         let vcp_arg = format!("--vcp=0x{:02X}", code);
         let val_arg = format!("--value=0x{:04X}", value);
         let ok = self
-            .run_cmd(&["set", &tag_arg, "--feature=ddcAlt", &vcp_arg, &val_arg])
+            .run_on_monitor("set", &["--feature=ddcAlt", &vcp_arg, &val_arg])
             .is_some();
         if ok {
-            std::thread::sleep(Duration::from_millis(1500));
+            let switches = matches!(code, VCP_LAYOUT | VCP_PANE_SOURCES | VCP_MAIN_INPUT);
+            let settle = if switches {
+                self.write_settle
+            } else {
+                self.write_settle.min(SETTING_SETTLE)
+            };
+            std::thread::sleep(settle);
         }
         ok
     }
 
     fn rediscover(&mut self) {
-        self.cached_tag_id = None;
         self.detect_tag_id(true);
     }
 
@@ -255,5 +346,127 @@ mod tests {
     fn parses_decimal_and_hex_output() {
         assert_eq!(parse_bd_vcp("14597\n"), Some(14597));
         assert_eq!(parse_bd_vcp("value: 0x3905"), Some(0x3905));
+    }
+
+    struct FakeBd {
+        tag: Option<&'static str>,
+        e2: u16,
+        identifier_calls: usize,
+        writes: Vec<String>,
+        unsupported: Option<&'static str>,
+        stale: Option<u16>,
+        e3: u16,
+    }
+
+    impl CliRunner for FakeBd {
+        fn run(&mut self, _exe: &str, args: &[&str]) -> std::io::Result<(bool, String, String)> {
+            if args == ["get", "--identifiers"] {
+                self.identifier_calls += 1;
+                let mut out = String::new();
+                if let Some(tag) = self.tag {
+                    out.push_str(&format!(
+                        "{{\n  \"name\" : \"Odyssey G95NC\",\n  \"tagID\" : \"{tag}\"\n}},"
+                    ));
+                }
+                out.push_str("{\n  \"name\" : \"Default Group\",\n  \"tagID\" : \"-1001\"\n}");
+                return Ok((true, out, String::new()));
+            }
+            let on_monitor = self
+                .tag
+                .is_some_and(|t| args.get(1) == Some(&format!("--tagID={t}").as_str()));
+            if !on_monitor || self.unsupported.is_some_and(|v| args.contains(&v)) {
+                return Ok((false, "Failed.\n".into(), String::new()));
+            }
+            if args[0] == "set" {
+                self.writes.push(args[2..].join(" "));
+                return Ok((true, String::new(), String::new()));
+            }
+            if let Some(v) = self.stale.take() {
+                return Ok((true, format!("{v}\n"), String::new()));
+            }
+            let value = if args.contains(&"--vcp=0xE3") { self.e3 } else { self.e2 };
+            Ok((true, format!("{value}\n"), String::new()))
+        }
+    }
+
+    fn transport(tag: Option<&'static str>) -> BetterDisplayTransport<FakeBd> {
+        let fake = FakeBd {
+            tag,
+            e2: 0x3905,
+            identifier_calls: 0,
+            writes: Vec::new(),
+            unsupported: None,
+            stale: None,
+            e3: 0x0100,
+        };
+        BetterDisplayTransport::with_runner("bd".into(), fake, Duration::ZERO)
+    }
+
+    #[test]
+    fn read_follows_the_monitor_to_its_new_tag() {
+        let mut t = transport(Some("220"));
+        assert_eq!(t.read_vcp(0xE2), Some(0x3905));
+        assert_eq!(t.cached_tag_id.as_deref(), Some("220"));
+
+        t.runner.tag = Some("106");
+        t.runner.e2 = 0x3904;
+        assert_eq!(t.read_vcp(0xE2), Some(0x3904));
+        assert_eq!(t.cached_tag_id.as_deref(), Some("106"));
+    }
+
+    #[test]
+    fn write_is_sent_once_after_the_tag_changes() {
+        let mut t = transport(Some("220"));
+        assert!(t.read_vcp(0xE2).is_some());
+        t.runner.tag = Some("106");
+        assert!(t.write_vcp(0xE2, 0x0003));
+        assert_eq!(t.runner.writes, vec!["--feature=ddcAlt --vcp=0xE2 --value=0x0003"]);
+    }
+
+    #[test]
+    fn failure_on_an_unchanged_tag_is_not_retried() {
+        let mut t = transport(Some("220"));
+        assert!(t.read_vcp(0xE2).is_some());
+        let calls = t.runner.identifier_calls;
+        t.runner.unsupported = Some("--vcp=0x10");
+        assert_eq!(t.read_vcp(0x10), None);
+        assert_eq!(t.runner.identifier_calls, calls + 1);
+        assert_eq!(t.cached_tag_id.as_deref(), Some("220"));
+    }
+
+    #[test]
+    fn late_reply_is_read_again() {
+        let mut t = transport(Some("220"));
+        assert_eq!(t.read_vcp(0xE2), Some(0x3905));
+        t.runner.stale = Some(0x3905);
+        assert_eq!(t.read_vcp(0xE3), Some(0x0100));
+    }
+
+    #[test]
+    fn equal_values_for_different_codes_are_kept() {
+        let mut t = transport(Some("220"));
+        t.runner.e3 = 0x3905;
+        assert_eq!(t.read_vcp(0xE2), Some(0x3905));
+        assert_eq!(t.read_vcp(0xE3), Some(0x3905));
+    }
+
+    #[test]
+    fn commands_are_spaced_out() {
+        let mut t = transport(Some("220"));
+        t.min_gap = Duration::from_millis(30);
+        let start = Instant::now();
+        assert!(t.read_vcp(0xE2).is_some());
+        assert!(t.read_vcp(0xE3).is_some());
+        assert!(start.elapsed() >= Duration::from_millis(90));
+    }
+
+    #[test]
+    fn monitor_gone_shows_disconnected() {
+        let mut t = transport(Some("220"));
+        assert!(t.read_vcp(0xE2).is_some());
+        t.runner.tag = None;
+        assert_eq!(t.read_vcp(0xE2), None);
+        assert!(t.cached_tag_id.is_none());
+        assert!(matches!(t.transport_info().kind, TransportKind::Disconnected));
     }
 }
