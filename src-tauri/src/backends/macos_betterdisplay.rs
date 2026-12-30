@@ -1,5 +1,5 @@
 use std::process::Command;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::backends::MonitorTransport;
 use crate::protocol::models::*;
@@ -31,7 +31,20 @@ pub struct BetterDisplayTransport<R: CliRunner = SystemRunner> {
     cached_tag_id: Option<String>,
     last_error: Option<String>,
     write_settle: Duration,
+    min_gap: Duration,
+    last_cmd: Option<Instant>,
+    /// The previous read's code and value, for spotting late replies.
+    last_reply: Option<(u8, u16)>,
 }
+
+/// Commands sent closer together than this sometimes get the previous command's reply: an E3
+/// read 10 ms after an E2 read returned E2's value, and a run of setting reads came back shifted
+/// by one code. DDC/CI asks for 40-50 ms between commands.
+const MIN_COMMAND_GAP: Duration = Duration::from_millis(50);
+
+/// Wait after a settings write (brightness, colour, lighting…). Layout and input writes keep
+/// the full `write_settle`, because the monitor needs time to switch.
+const SETTING_SETTLE: Duration = Duration::from_millis(100);
 
 /// Needed because apps started from Finder or the Dock get a PATH without these folders.
 const CLI_FALLBACKS: &[&str] = &[
@@ -75,7 +88,10 @@ fn resolve_cli_path_with(
 
 impl BetterDisplayTransport {
     pub fn new(exe_path: String) -> Self {
-        Self::with_runner(resolve_cli_path(&exe_path), SystemRunner, Duration::from_millis(1500))
+        let mut t =
+            Self::with_runner(resolve_cli_path(&exe_path), SystemRunner, Duration::from_millis(1500));
+        t.min_gap = MIN_COMMAND_GAP;
+        t
     }
 }
 
@@ -87,11 +103,22 @@ impl<R: CliRunner> BetterDisplayTransport<R> {
             cached_tag_id: None,
             last_error: None,
             write_settle,
+            min_gap: Duration::ZERO,
+            last_cmd: None,
+            last_reply: None,
         }
     }
 
     fn run_cmd(&mut self, args: &[&str]) -> Option<String> {
-        match self.runner.run(&self.exe_path, args) {
+        if let Some(last) = self.last_cmd {
+            let since = last.elapsed();
+            if since < self.min_gap {
+                std::thread::sleep(self.min_gap - since);
+            }
+        }
+        let result = self.runner.run(&self.exe_path, args);
+        self.last_cmd = Some(Instant::now());
+        match result {
             Ok((true, stdout, _)) => Some(stdout),
             Ok((false, _, stderr)) => {
                 let err = stderr.trim().to_string();
@@ -129,6 +156,16 @@ impl<R: CliRunner> BetterDisplayTransport<R> {
             Some(new_tag) if new_tag != tag => self.run_with_tag(op, &new_tag, rest),
             _ => None,
         }
+    }
+
+    fn read_once(&mut self, code: u8) -> Option<u16> {
+        let vcp_arg = format!("--vcp=0x{:02X}", code);
+        let out = self.run_on_monitor("get", &["--feature=ddcAlt", &vcp_arg])?;
+        let value = parse_bd_vcp(&out);
+        if value.is_none() {
+            self.last_reply = None;
+        }
+        value
     }
 
     fn run_with_tag(&mut self, op: &str, tag: &str, rest: &[&str]) -> Option<String> {
@@ -199,9 +236,11 @@ impl<R: CliRunner> MonitorTransport for BetterDisplayTransport<R> {
 
     fn polling_config(&self) -> PollingConfig {
         PollingConfig {
-            max_attempts: 20,
-            poll_delay_ms: 1000,
-            zero_confirmations: 5,
+            // CLI reads take ~0.1 s and are reliable once spaced out, so poll like the other
+            // backends, with more attempts to keep a similar overall timeout.
+            max_attempts: 40,
+            poll_delay_ms: 300,
+            zero_confirmations: 2,
         }
     }
 
@@ -210,19 +249,36 @@ impl<R: CliRunner> MonitorTransport for BetterDisplayTransport<R> {
     }
 
     fn read_vcp(&mut self, code: u8) -> Option<u16> {
-        let vcp_arg = format!("--vcp=0x{:02X}", code);
-        let out = self.run_on_monitor("get", &["--feature=ddcAlt", &vcp_arg])?;
-        parse_bd_vcp(&out)
+        let mut value = self.read_once(code)?;
+        // Through BetterDisplay a reply sometimes arrives one command late, so a read returns the
+        // previous code's value (an E3 read returning E2's 0x39xx, about one in five reads after
+        // E2, at any spacing). If the value matches the previous reply for another code, read
+        // again: the second read gets this code's own reply. Values that are really equal just
+        // cost one extra read.
+        if let Some((prev_code, prev_value)) = self.last_reply {
+            if prev_code != code && prev_value == value {
+                value = self.read_once(code)?;
+            }
+        }
+        self.last_reply = Some((code, value));
+        Some(value)
     }
 
     fn write_vcp(&mut self, code: u8, value: u16) -> bool {
+        self.last_reply = None;
         let vcp_arg = format!("--vcp=0x{:02X}", code);
         let val_arg = format!("--value=0x{:04X}", value);
         let ok = self
             .run_on_monitor("set", &["--feature=ddcAlt", &vcp_arg, &val_arg])
             .is_some();
         if ok {
-            std::thread::sleep(self.write_settle);
+            let switches = matches!(code, VCP_LAYOUT | VCP_PANE_SOURCES | VCP_MAIN_INPUT);
+            let settle = if switches {
+                self.write_settle
+            } else {
+                self.write_settle.min(SETTING_SETTLE)
+            };
+            std::thread::sleep(settle);
         }
         ok
     }
@@ -320,6 +376,9 @@ mod tests {
         identifier_calls: usize,
         writes: Vec<String>,
         unsupported: Option<&'static str>,
+        /// Returned once instead of the real value, like a late reply.
+        stale: Option<u16>,
+        e3: u16,
     }
 
     impl CliRunner for FakeBd {
@@ -345,7 +404,11 @@ mod tests {
                 self.writes.push(args[2..].join(" "));
                 return Ok((true, String::new(), String::new()));
             }
-            Ok((true, format!("{}\n", self.e2), String::new()))
+            if let Some(v) = self.stale.take() {
+                return Ok((true, format!("{v}\n"), String::new()));
+            }
+            let value = if args.contains(&"--vcp=0xE3") { self.e3 } else { self.e2 };
+            Ok((true, format!("{value}\n"), String::new()))
         }
     }
 
@@ -356,6 +419,8 @@ mod tests {
             identifier_calls: 0,
             writes: Vec::new(),
             unsupported: None,
+            stale: None,
+            e3: 0x0100,
         };
         BetterDisplayTransport::with_runner("bd".into(), fake, Duration::ZERO)
     }
@@ -392,6 +457,33 @@ mod tests {
         assert_eq!(t.read_vcp(0x10), None);
         assert_eq!(t.runner.identifier_calls, calls + 1);
         assert_eq!(t.cached_tag_id.as_deref(), Some("220"));
+    }
+
+    #[test]
+    fn late_reply_is_read_again() {
+        let mut t = transport(Some("220"));
+        assert_eq!(t.read_vcp(0xE2), Some(0x3905));
+        t.runner.stale = Some(0x3905);
+        assert_eq!(t.read_vcp(0xE3), Some(0x0100));
+    }
+
+    #[test]
+    fn equal_values_for_different_codes_are_kept() {
+        let mut t = transport(Some("220"));
+        t.runner.e3 = 0x3905;
+        assert_eq!(t.read_vcp(0xE2), Some(0x3905));
+        assert_eq!(t.read_vcp(0xE3), Some(0x3905));
+    }
+
+    #[test]
+    fn commands_are_spaced_out() {
+        let mut t = transport(Some("220"));
+        t.min_gap = Duration::from_millis(30);
+        let start = Instant::now();
+        // Lookup (identifiers + probe) plus two reads: three gaps.
+        assert!(t.read_vcp(0xE2).is_some());
+        assert!(t.read_vcp(0xE3).is_some());
+        assert!(start.elapsed() >= Duration::from_millis(90));
     }
 
     #[test]
