@@ -75,16 +75,21 @@ It is an unofficial, community-built tool and is not affiliated with or endorsed
 ## Requirements
 
 - A Samsung Odyssey Neo G9 57" (`G95NC`) on firmware **1009.2 or newer**. Older firmware
-  (`1007.0`, `1008.2`) doesn't support the layout codes at all.
+  (`1007.0`, `1008.2`) doesn't support the layout codes at all. If your region's Samsung support page
+  stops at 1008.2, 1009.2 is published on the Korean one:
+  [firmware](https://downloadcenter.samsung.com/content/FM/202511/20251112115545623/M-C9557GGPA-1009.2.zip),
+  [USB update guide (Korean)](https://downloadcenter.samsung.com/content/FM/202602/20260204111531485/G95NC_USB_Update_Guide_1009.2.pdf).
+  One owner has [flashed it on a Levant model](https://github.com/MuratOzc/odyssey-deck/issues/2);
+  installing another region's firmware is at your own risk.
 - DDC/CI enabled in the monitor's menu (it is by default).
 
 | Platform | How it talks to the monitor | Extra software | Status |
 |---|---|---|---|
 | Windows 10/11 | `dxva2.dll`, with an NVIDIA NVAPI fallback | None | Tested on Windows 11 with an NVIDIA GPU |
 | Linux | [`ddcutil`](https://www.ddcutil.com/) | `ddcutil` on `PATH`, with access to `/dev/i2c-*` | Implemented, not yet tested on hardware |
-| macOS | [`betterdisplaycli`](https://github.com/waydabber/betterdisplaycli) | BetterDisplay and its CLI | Implemented, not yet tested on hardware |
+| macOS | [`betterdisplaycli`](https://github.com/waydabber/betterdisplaycli) | BetterDisplay and its CLI, with CLI access enabled in BetterDisplay's settings | [Tested by a user](https://github.com/MuratOzc/odyssey-deck/issues/2) on an M3 Max over HDMI: picture, lighting, Single and 2-way presets. PiP, 3-way, game settings and hotkeys not yet tested |
 
-If you run it on Linux or macOS, a report of what works is very welcome.
+If you run it on Linux, or try the untested parts on macOS, a report of what works is very welcome.
 
 ## Install
 
